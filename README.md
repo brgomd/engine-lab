@@ -154,15 +154,27 @@ than factory data. The calibration targets above are the model's own
 output, reported against the factory references so you can judge the gap
 yourself.
 
+Known gaps, stated plainly: the V12's drag trap speed reads about
+230 km/h against a published ≈218 km/h (roughly 2 km/h of that is
+trap-averaging; forcing 218 through the vehicle parameters pushes the ET
+to ≈10.6–10.9 s, so the gap is disclosed rather than tuned away). Score
+and build codes carry checksums for comparison between friends; they are
+not proof against forgery.
+
 This is an engineering model for study and enjoyment, not factory CAD and
-not a tuning tool. It is not affiliated with Automobili Lamborghini or
-Kawasaki Heavy Industries.
+not a tuning tool. It is not affiliated with Automobili Lamborghini,
+Kawasaki Heavy Industries or Suzuki Motor Corporation.
 
 ## Roadmap
 
-- One-dimensional gas dynamics in the intake and exhaust, so pressure
-  waves and sound come from pipe lengths rather than approximations
-- More faults: valve timing, low compression, overheating, fuel quality
-  and knock
-- A fuller gearbox and vehicle model
+Done so far, in order: tuning with knock and damage, scored challenges,
+game feel (pedal, shifts, dyno cell), a third two-stroke engine with a
+garage, one-dimensional pipe acoustics, and quarter-mile drag against a
+ghost — each stage expert-tested before publication, then a final
+adversarial review of the whole project.
+
+Next candidates:
+
 - Further engines on the same core, for side-by-side comparison
+- More faults: valve timing, overheating, fuel quality
+- A fuller vehicle model, and eventually the car around the V12

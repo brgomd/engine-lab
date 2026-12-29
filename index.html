@@ -72,8 +72,8 @@
   #fuelCutBadge.on{display:block}
   #tele{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 10px}
   .cell{background:#12161a;border:1px solid #20262d;border-radius:3px;padding:5px 8px;min-width:0}
-  .cell label{display:block;font-size:8.8px;letter-spacing:.04em;text-transform:uppercase;color:#6d7784;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cell output{font-size:13.5px;font-weight:600;color:#dde4ea;white-space:nowrap}
+  .cell label{display:block;font-size:8.8px;letter-spacing:.04em;text-transform:uppercase;color:#8b95a1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell output{display:block;font-size:13.5px;font-weight:600;color:#dde4ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cell output small{font-size:9.5px;color:#6d7784;font-weight:400}
   .cell.hot output{color:#f0a35e}
   #chart{width:100%;height:148px;display:block;background:#0b0e11;border:1px solid #20262d;border-radius:3px}
@@ -127,7 +127,7 @@
   #gearIndicator.flash{color:#ffe1a1;border-color:#c99a2e}
   #gearSeg button.flash{background:#57400f;color:#ffe1a1}
   #padStatus{color:#77828f;font-size:11px}
-  .feelHint{color:#6d7784;font-size:11px}
+  .feelHint{color:#8b95a1;font-size:11px}
   .seg{display:flex;border:1px solid #2a323b;border-radius:4px;overflow:hidden}
   .seg button{background:#141920;border:0;border-right:1px solid #232a32;color:#93a0ad;
     height:42px;min-width:38px;padding:0 9px;cursor:pointer;font-size:12.5px}
@@ -177,6 +177,12 @@
   details.ctlGroup summary::after{content:"+";margin-left:8px;color:#c99a2e;font-size:14px}
   details.ctlGroup[open] summary::after{content:"–"}
   details.ctlGroup .ctlBody{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 8px 8px}
+  /* author display:flex above would override the UA rule that hides a
+     closed <details> body, leaving tall empty boxes that scroll sideways
+     at phone width — restore the hiding explicitly */
+  details.ctlGroup:not([open]) .ctlBody{display:none}
+  #controls{overflow-x:hidden}
+  button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,#pedal:focus-visible{outline:2px solid #e8b64c;outline-offset:1px}
   #listenSeg button{min-width:44px;padding:0 7px;font-size:11.5px}
   /* Tune Lab */
   #knockBadge,#damageBadge{display:none;border-radius:3px;padding:4px 8px;font-size:11px;
@@ -196,7 +202,7 @@
   .tuneRow label{flex:0 0 128px;color:#8b95a1;line-height:1.25}
   .tuneRow label small{display:block;color:#5f6a76;font-size:10px}
   .tuneRow input[type=range]{flex:1;width:auto;height:32px;min-width:56px}
-  .tuneRow output{flex:0 0 94px;text-align:right;color:#e8edf1;font-size:12px;white-space:nowrap}
+  .tuneRow output{flex:0 1 118px;min-width:64px;text-align:right;color:#e8edf1;font-size:12px;overflow-wrap:anywhere}
   #tuneReadout{font-size:11.5px;color:#9fb0bf;line-height:1.55;margin-top:7px;overflow-wrap:anywhere}
   #tuneReadout b{color:#f2c66d}
   #damageBarWrap{height:7px;background:#1a1f24;border:1px solid #2a323b;border-radius:3px;
@@ -879,7 +885,7 @@ var FEEL_NOTE=" <b>Game feel</b> (all model-driven): pedal travel curve "+
   "same demand. Upshifts conserve road speed and cut fuel/ignition "+
   "(V12 90 ms ISR, H2R 55 ms quickshifter) with an exhaust pop; downshifts "+
   "auto-blip clutch-in to the ratio-matched rpm. Limiter bands: V12 220 rpm, "+
-  "H2R 300 rpm. Exhaust smoke density follows cold enrichment, misfire, "+
+  "H2R 300 rpm, RG500 260 rpm (ignition-cut stutter). Exhaust smoke density follows cold enrichment, misfire, "+
   "damage, knock and rich overrun; flame spawns on limiter/overrun/shift "+
   "pop events. Haptics are opt-in and rate-limited.";
 var RG_TUNE_NOTE=" <b>RG500 Tune Lab mapping:</b> the cam knob is <b>port timing</b> "+
@@ -921,7 +927,15 @@ var DRAG_NOTE=" <b>Drag 402 m</b> (vehicle assumptions disclosed): quarter mile 
   "curve from this gas model through the same clutch/gear/drag vehicle model, "+
   "shifting at 96% of the limiter — so the same build code always produces the "+
   "same ghost ET and splits. Stock reference ETs in-model: V12 ≈10.3 s @ 230 km/h, "+
-  "H2R ≈9.6 s @ 254 km/h, RG500 ≈11.6 s @ 187 km/h.";
+  "H2R ≈9.6 s @ 254 km/h, RG500 ≈11.6 s @ 187 km/h. Honest gap: published "+
+  "Aventador SVJ quarter-mile trap speeds are ≈218 km/h, about 12 km/h below "+
+  "the model's instantaneous speed at 402.336 m (a real trap speed is averaged "+
+  "over the last 66 ft, which accounts for ≈2 km/h of that). Sensitivity "+
+  "check: forcing the trap to ≈218 through the disclosed vehicle parameters "+
+  "alone (more mass, more drag or lower drivetrain efficiency) pushes ET to "+
+  "≈10.6–10.9 s, breaking the ET the model currently matches — so the gap is "+
+  "disclosed rather than tuned away with implausible parameters. Treat the "+
+  "V12 trap speed as ≈5% optimistic; ET and splits are the calibrated figures.";
 function egtSteady(rpm,throttle,dpMax,knock){
   var loadF=clamp(dpMax/P.dpRef,0,1);
   if(P.twoStroke){
@@ -1139,9 +1153,24 @@ function indicatedTorque(theta,prm){
 /* cycle-mean indicated torque by quadrature over 720° (calibration/tests;
    live telemetry uses the rolling work window in stepSim instead) */
 function meanIndicatedTorque(prm){
-  var N=360,sum=0;
-  for(var i=0;i<N;i++)sum+=indicatedTorque(i*P.cycleDeg/N,prm);
-  return sum/N;
+  /* Exact identity, not an approximation: every cylinder runs the same
+     pressure law phase-shifted by a firing interval that is a whole
+     multiple of the quadrature step (60/180/90 deg vs 2/2/1 deg), so the
+     cycle mean of the summed torque is cylCount x the single-cylinder
+     mean (misfire: (n-1) healthy + 1 motored). Same numbers as summing
+     indicatedTorque over the cycle, at 1/cylCount of the cost — this is
+     what makes dyno sweeps, ghost curves and the self-tests cheap enough
+     for a mid-range phone. Verified against the brute-force sum in the
+     self-tests. */
+  var N=360,healthy=0,dead=0,hasDead=!!prm.misfireCyl;
+  for(var i=0;i<N;i++){
+    var beta=i*P.cycleDeg/N;
+    var dv=tableAt(tabDV,beta);
+    healthy+=(pressureAt(beta,prm,0)-P.pAtm)*dv;
+    if(hasDead)dead+=(pressureAt(beta,prm,prm.misfireCyl)-P.pAtm)*dv;
+  }
+  var mean=hasDead?((P.cylCount-1)*healthy+dead):P.cylCount*healthy;
+  return mean/N*1e-6; /* kPa*mm3/rad -> Nm, as indicatedTorque */
 }
 
 /* ---------------- 1-D pipe acoustics (Stage 5) ----------------
@@ -2122,7 +2151,7 @@ function stepSim(dt){
     /* blowdown crossing (beta=180°) spawns that cylinder's exhaust pulse */
     if(S.mode==="running"&&dThetaRad>0){
       var swept=dThetaRad/DEG;
-      var evOff=P.twoStroke?(currentPrm().exhOpen||84):180;
+      var evOff=P.twoStroke?(prm.exhOpen||84):180; /* prm already built this substep */
       for(var ci2=0;ci2<P.cylCount;ci2++){
         var ev=(CYL[ci2].fire+evOff)%P.cycleDeg;
         var rel=((ev-prevTheta)%P.cycleDeg+P.cycleDeg)%P.cycleDeg;
@@ -4172,9 +4201,16 @@ function renderGL(){
 }
 
 /* ---------- Canvas2D fallback: engineering front cutaway ---------- */
-var ctx2d=null;
+var ctx2d=null,glLost=false;
+canvas.addEventListener("webglcontextlost",function(e){
+  e.preventDefault();glLost=true;
+  var b=$("errBox");
+  if(b){b.style.display="block";
+    b.textContent="WebGL context lost (GPU reset or too many contexts). Reload the page to restore the 3D view; telemetry and sound keep running.";}
+});
 function render2D(){
   if(!ctx2d)ctx2d=canvas.getContext("2d");
+  if(!ctx2d)return; /* canvas already bound to a lost WebGL context */
   var wrap=$("view");
   var w=wrap.clientWidth,h=wrap.clientHeight;
   var dpr=Math.min(window.devicePixelRatio||1,1.5);
@@ -4455,7 +4491,16 @@ function updatePipeAudio(running,load,L){
     if(AU.pipeSrc){
       var oldSrc=AU.pipeSrc,oldGain=AU.pipeSrcGain;
       oldGain.gain.setTargetAtTime(0,t,0.03);
-      try{oldSrc.stop(t+0.25);}catch(e){}
+      /* disconnect after the crossfade: a stopped source whose gain stays
+         wired into the graph is retained forever, and rebuilds happen
+         several times a second while rpm moves */
+      oldSrc.onended=function(){
+        try{oldSrc.disconnect();}catch(e){}
+        try{oldGain.disconnect();}catch(e){}
+      };
+      try{oldSrc.stop(t+0.25);}catch(e){
+        try{oldSrc.disconnect();oldGain.disconnect();}catch(e2){}
+      }
     }
     AU.pipeSrc=src;AU.pipeSrcGain=g;
   }
@@ -4624,8 +4669,11 @@ function pedalRelease(e){
 pedalEl.addEventListener("pointerup",pedalRelease);
 pedalEl.addEventListener("pointercancel",pedalRelease);
 pedalEl.addEventListener("contextmenu",function(e){e.preventDefault();});
+var lastPedalPct=-1;
 function syncPedalUI(){
   var pct=Math.round(pedalCurve(S.pedalValue)*100);
+  if(pct===lastPedalPct)return; /* called every frame: skip DOM writes */
+  lastPedalPct=pct;
   $("pedalFill").style.height=pct+"%";
   $("pedalPct").textContent=pct+"%";
   pedalEl.setAttribute("aria-valuenow",pct);
@@ -5032,7 +5080,7 @@ function updateTuneReadout(){
   var unit=P.powerUnit,conv=P.unitConv;
   function d(v){return (v>=0?"+":"")+Math.round(v);}
   var dmgState=S.damage<=0.5?"healthy":S.damage<35?"worn":S.damage<70?"WARNING — repair advised":
-               S.damage<100?"SEVERE — repair now":"CRITICAL — engine destroyed, repair required";
+               S.damage<100?"SEVERE — repair now":"CRITICAL — repair required";
   el.innerHTML="Dyno sweep peak (steady WOT): <b>"+Math.round(cur.t)+" Nm</b> @"+cur.trpm.toLocaleString("en-US")+
     " ("+d(cur.t-st.t)+" vs stock) · <b>"+Math.round(cur.p*conv)+" "+unit+"</b> @"+
     cur.prpm.toLocaleString("en-US")+" ("+d((cur.p-st.p)*conv)+")"+
@@ -5068,18 +5116,58 @@ function tuneHash(){return hashStr(tuneKey()).toString(36);}
 
 /* personal bests: localStorage, graceful fallback to session memory */
 var bestsStore={data:{},persistent:true};
+/* Stored data is untrusted (older versions, manual edits, corruption):
+   keep only known keys with sane values. A bare number/string/array in
+   storage used to crash recordBest (strict-mode property creation) or
+   poison every best comparison. Pure function — self-tested. */
+function sanitizeBests(raw){
+  var out={};
+  if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
+  ["dyno","diag","launch","drag"].forEach(function(t){
+    ["v12","h2r","rg500"].forEach(function(e){
+      var v=raw[t+"_"+e];
+      if(typeof v==="number"&&isFinite(v)&&v>0&&v<=1000)out[t+"_"+e]=Math.round(v);
+    });
+  });
+  Object.keys(raw).forEach(function(k){
+    if(/^daily_\d{4}-\d{2}-\d{2}$/.test(k)){
+      var v=raw[k];
+      if(typeof v==="number"&&isFinite(v)&&v>0&&v<=1000)out[k]=Math.round(v);
+    }
+  });
+  ["v12","h2r","rg500"].forEach(function(e){
+    var d=raw["dragBest_"+e];
+    if(d&&typeof d==="object"&&typeof d.et==="number"&&isFinite(d.et)&&
+       d.et>3&&d.et<40&&typeof d.trap==="number"&&isFinite(d.trap)&&
+       d.trap>0&&d.trap<450&&typeof d.reaction==="number"&&
+       isFinite(d.reaction)&&d.reaction>=0&&d.reaction<5&&
+       Array.isArray(d.splits)&&d.splits.length<=5&&
+       d.splits.every(function(sp){return sp&&typeof sp.d==="number"&&
+         isFinite(sp.d)&&typeof sp.t==="number"&&isFinite(sp.t)&&sp.t>=0;})&&
+       (d.samples===undefined||(Array.isArray(d.samples)&&d.samples.length<=900&&
+         d.samples.every(function(x){return Array.isArray(x)&&x.length>=2&&
+           isFinite(x[0])&&isFinite(x[1]);}))))
+      out["dragBest_"+e]={et:d.et,trap:d.trap,reaction:d.reaction,
+        splits:d.splits.map(function(sp){return{d:sp.d,t:sp.t};}),
+        samples:d.samples||[],tune:typeof d.tune==="string"?d.tune.slice(0,16):"",
+        date:typeof d.date==="string"?d.date.slice(0,10):""};
+  });
+  return out;
+}
 (function loadBests(){
   try{
     var raw=window.localStorage.getItem("engineLab.bests.v1");
-    if(raw)bestsStore.data=JSON.parse(raw)||{};
+    if(raw)bestsStore.data=sanitizeBests(JSON.parse(raw));
     window.localStorage.setItem("engineLab.bests.v1",JSON.stringify(bestsStore.data));
-  }catch(e){bestsStore.persistent=false;}
+  }catch(e){bestsStore.persistent=false;bestsStore.data={};}
 })();
 function bestKey(type,engine,dailyDate){
   return dailyDate?("daily_"+dailyDate):(type+"_"+engine);
 }
 function getBest(key){return bestsStore.data[key]||0;}
 function recordBest(key,score){
+  if(typeof score!=="number"||!isFinite(score))return false;
+  score=clamp(Math.round(score),0,1000);
   if(score<=getBest(key))return false;
   bestsStore.data[key]=score;
   if(bestsStore.persistent){
@@ -5216,7 +5304,7 @@ function parseScoreCode(code){
     var b64=m[1].replace(/-/g,"+").replace(/_/g,"/");
     while(b64.length%4)b64+="=";
     var o=JSON.parse(atob(b64));
-    if(!o||typeof o.s!=="number"||!isFinite(o.s)||o.s<0||o.s>1000)return null;
+    if(!o||typeof o!=="object"||Array.isArray(o)||typeof o.s!=="number"||!isFinite(o.s)||o.s!==Math.round(o.s)||o.s<0||o.s>1000)return null;
     if(["dyno","diag","launch","drag","daily"].indexOf(o.c)===-1)return null;
     if(["v12","h2r","rg500"].indexOf(o.e)===-1)return null;
     if(o.t!==undefined&&["dyno","diag","launch","drag"].indexOf(o.t)===-1)return null;
@@ -5234,7 +5322,8 @@ var CH={active:null,daily:null,saved:null,hideFault:false,timedLock:false,
         dynoTarget:0,diag:null,launch:null,drag:null,lastScore:null};
 function chalStatus(html){$("chalStatus").innerHTML=html;}
 function snapshotState(){
-  return{tune:tuneToArray(),misfireOn:S.misfireOn,misfireCyl:S.misfireCyl,
+  return{engine:S.engine,selected:S.selected,speed:S.speed,paused:S.paused,
+         tune:tuneToArray(),misfireOn:S.misfireOn,misfireCyl:S.misfireCyl,
          intakeLeak:S.intakeLeak,sparkRetard:S.sparkRetard,damage:S.damage,
          gear:S.gear,mode:S.mode,sliderThrottle:S.sliderThrottle};
 }
@@ -5255,7 +5344,13 @@ function restoreState(sv){
   if(sv.mode==="running"||sv.mode==="cranking"){
     S.mode="running";S.catchFactor=1;S.rpm=Math.max(S.rpm,P.idleRpm);
   }else{S.mode="off";S.rpm=0;S.roadKmh=0;}
+  if(sv.selected)S.selected=clamp(sv.selected,1,P.cylCount);
+  S.speed=(sv.speed===0.1||sv.speed===0.01)?sv.speed:1;
+  $("speedSeg").querySelectorAll("button").forEach(function(b){
+    b.classList.toggle("on",parseFloat(b.dataset.speed)===S.speed);
+  });
   syncGearUI();syncFaultUI();syncTuneUI();syncScenarioUI();setStartUI();
+  setPaused(!!sv.paused); /* timed lock already cleared by exitChallenge */
   sweep.key="";refreshSweeps();drawChart();updateTelemetry();
 }
 function setFaultLocked(locked,hidePanel){
@@ -5300,6 +5395,10 @@ function exitChallenge(silent){
   CH.drag=null;
   CH.hideFault=false;CH.timedLock=false;
   setFaultLocked(false,false);setTuneLocked(false);
+  /* a Daily Challenge may have switched engines to start: go back to the
+     engine the user was on, then restore their setup onto it */
+  if(sv&&sv.engine&&ENGINES[sv.engine]&&sv.engine!==S.engine)
+    switchEngine(sv.engine);
   $("diagAnswers").classList.remove("on");
   $("launchLights").classList.remove("on");
   chalActions([]);
@@ -5623,9 +5722,15 @@ function scoreDrag(reaction,et,trap,shiftRpms,limiterT,limiterRpm,cfg){
 /* deterministic ghost simulation (cached per engine+tune) */
 var dragGhostCache={};
 function simulateGhost(engineId,tuneArr,label,reaction){
+  if(!ENGINES[engineId])engineId="v12";
   var tune=(tuneArr&&tuneArr.length===8&&tuneArr.every(function(v){
     return typeof v==="number"&&isFinite(v);}))?tuneArr.slice()
     :[0,0,0,98,1,1,1,0];
+  /* normalize to the tune ranges so out-of-range variants of the same
+     effective tune share one cache entry instead of growing the cache */
+  var tKeys=["cam","comp","spark","octane","header","flywheel","pulley","intercooler"];
+  tune=tune.map(function(v,i){return clamp(v,TUNE_RANGES[tKeys[i]][0],
+                                           TUNE_RANGES[tKeys[i]][1]);});
   var key=engineId+"|"+tune.join(",");
   if(dragGhostCache[key]){
     var cached=dragGhostCache[key];
@@ -5690,6 +5795,10 @@ function simulateGhost(engineId,tuneArr,label,reaction){
   }
   samples.push([t,d,v*3.6]);
   var result={et:t,trap:v*3.6,splits:splits,samples:samples,gear:gear};
+  /* bounded cache: each entry holds ~200 samples; pasted friend builds
+     must not grow memory without limit over a long session */
+  var cacheKeys=Object.keys(dragGhostCache);
+  if(cacheKeys.length>=24)delete dragGhostCache[cacheKeys[0]];
   dragGhostCache[key]=result;
   applyEngineParams(curEngine);tuneFromArray(savedTune);S.damage=savedDmg;
   return{engine:engineId,label:label,reaction:reaction,et:result.et,
@@ -6282,8 +6391,10 @@ document.querySelectorAll("[data-chal]").forEach(function(b){
     var type=b.dataset.chal;
     if(type==="daily"){
       var cfg=dailyConfig(todayUTC());
+      var preEngine=S.engine;
       if(cfg.engine!==S.engine)switchEngine(cfg.engine);
       startChallenge(cfg.type,cfg);
+      if(CH.saved)CH.saved.engine=preEngine; /* exit returns to your engine */
     }else{
       startChallenge(type,null);
     }
@@ -6313,7 +6424,7 @@ $("scoreVerifyBtn").addEventListener("click",function(){
     return;
   }
   var names={dyno:"Dyno King",diag:"Fault Diagnosis",launch:"Launch & Shift",drag:"Drag 402 m",daily:"Daily Challenge"};
-  chalStatus("Verified score code: <b>"+(names[o.c]||o.c)+"</b>"+
+  chalStatus("Score code checksum OK (comparison code, not proof of the run): <b>"+(names[o.c]||o.c)+"</b>"+
     (o.t?" ("+(names[o.t]||o.t)+")":"")+" · "+
     ENGINES[o.e].name+" · score <b>"+o.s+"</b> / 1000"+
     (o.et?" · ET "+o.et.toFixed(3)+" s @ "+Math.round(o.trap||0)+
@@ -6332,13 +6443,36 @@ syncChallengeUI();
    in-memory fallback as personal bests; existing bests keys are
    untouched (migration = read them as they are). */
 var achStore={data:{unlocked:{},counters:{}},persistent:true};
-(function loadAch(){
+/* Same untrusted-storage rule as bests: a malformed achievements record
+   (e.g. unlocked present but counters missing) used to throw inside
+   syncGarageUI at init and kill the page. Pure function — self-tested.
+   ACH_DEFS is defined below, so known ids are passed in by the loader
+   after definitions; the loader itself runs after ACH_DEFS via hoisting
+   of this function declaration only. */
+function sanitizeAch(raw,knownIds){
+  var out={unlocked:{},counters:{diagStreak:0}};
+  if(!raw||typeof raw!=="object"||Array.isArray(raw))return out;
+  if(raw.unlocked&&typeof raw.unlocked==="object"&&!Array.isArray(raw.unlocked)){
+    Object.keys(raw.unlocked).forEach(function(id){
+      if(knownIds&&knownIds.indexOf(id)===-1)return;
+      var v=raw.unlocked[id];
+      out.unlocked[id]=(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v))?v:"";
+    });
+  }
+  if(raw.counters&&typeof raw.counters==="object"&&
+     typeof raw.counters.diagStreak==="number"&&isFinite(raw.counters.diagStreak))
+    out.counters.diagStreak=clamp(Math.round(raw.counters.diagStreak),0,999);
+  return out;
+}
+function loadAch(){
   try{
     var raw=window.localStorage.getItem("engineLab.achievements.v1");
-    if(raw){var d=JSON.parse(raw);if(d&&d.unlocked)achStore.data=d;}
+    if(raw)achStore.data=sanitizeAch(JSON.parse(raw),
+      ACH_DEFS.map(function(d){return d.id;}));
     window.localStorage.setItem("engineLab.achievements.v1",JSON.stringify(achStore.data));
-  }catch(e){achStore.persistent=false;}
-})();
+  }catch(e){achStore.persistent=false;
+    achStore.data={unlocked:{},counters:{diagStreak:0}};}
+}
 function saveAch(){
   if(!achStore.persistent)return;
   try{window.localStorage.setItem("engineLab.achievements.v1",JSON.stringify(achStore.data));}
@@ -6364,6 +6498,7 @@ var ACH_DEFS=[
  {id:"drag_holeshot",name:"Holeshot",desc:"Win a drag with a reaction under 0.150 s"},
  {id:"collector",name:"Collector",desc:"Unlock 8 achievements"}
 ];
+loadAch(); /* after ACH_DEFS so unknown unlocked ids can be dropped */
 /* Pure check: which achievement ids does this context satisfy?
    ctx: {unlocked:{}, counters:{}, event:{...}|null, tunePeak:{engine,p,knock}|null,
          bandBest:number} — self-tests drive it with fabricated ctx. */
@@ -6500,8 +6635,29 @@ function parseBuildCode(code){
     var b64=m[1].replace(/-/g,"+").replace(/_/g,"/");
     while(b64.length%4)b64+="=";
     var o=JSON.parse(atob(b64));
-    if(!o||!ENGINES[o.e]||typeof o.peakP!=="number"||typeof o.peakT!=="number")return null;
-    return o;
+    /* every field is untrusted: validate types/ranges, whitelist the unit,
+       and rebuild a clean object so no pasted string can reach the DOM
+       or the ghost simulator in an unexpected shape */
+    if(!o||typeof o!=="object"||Array.isArray(o)||!ENGINES[o.e])return null;
+    function num(v,lo,hi){return typeof v==="number"&&isFinite(v)&&v>=lo&&v<=hi;}
+    if(!num(o.peakP,0,2000)||!num(o.peakT,0,2000))return null;
+    if(o.peakTrpm!==undefined&&!num(o.peakTrpm,0,20000))return null;
+    if(o.peakPrpm!==undefined&&!num(o.peakPrpm,0,20000))return null;
+    if(o.t!==undefined&&!(Array.isArray(o.t)&&o.t.length===8&&
+       o.t.every(function(v){return typeof v==="number"&&isFinite(v);})))return null;
+    var b=(o.bests&&typeof o.bests==="object"&&!Array.isArray(o.bests))?o.bests:{};
+    function best(v){return num(v,0,1000)?Math.round(v):0;}
+    var db=(o.dragBest&&typeof o.dragBest==="object"&&num(o.dragBest.et,3,40)&&
+            num(o.dragBest.trap,0,450))?{et:o.dragBest.et,trap:o.dragBest.trap}:null;
+    return{e:o.e,t:o.t,
+      tune:(typeof o.tune==="string"?o.tune.slice(0,120):"stock tune"),
+      peakT:Math.round(o.peakT),peakTrpm:Math.round(o.peakTrpm||0),
+      peakP:Math.round(o.peakP),peakPrpm:Math.round(o.peakPrpm||0),
+      unit:(o.unit==="hp"||o.unit==="CV")?o.unit:ENGINES[o.e].powerUnit,
+      bests:{dyno:best(b.dyno),diag:best(b.diag),
+             launch:best(b.launch),drag:best(b.drag)},
+      dragBest:db,
+      ach:num(o.ach,0,ACH_DEFS.length)?Math.round(o.ach):0};
   }catch(e){return null;}
 }
 function buildCardText(d){
@@ -6800,17 +6956,26 @@ function applySetupFromHash(){
     var m=/setup=([A-Za-z0-9+/=]+)/.exec(location.hash||"");
     if(!m)return;
     var st=JSON.parse(atob(m[1]));
+    if(!st||typeof st!=="object"||Array.isArray(st))return;
+    function intIn(v,lo,hi){return (typeof v==="number"&&isFinite(v)&&
+      v===Math.round(v))?clamp(v,lo,hi):null;}
+    function numIn(v,lo,hi){return (typeof v==="number"&&isFinite(v))?
+      clamp(v,lo,hi):null;}
     if(st.e&&ENGINES[st.e]&&st.e!==S.engine)switchEngine(st.e);
     if(st.v&&VIEW_MODES.indexOf(st.v)!==-1)setViewMode(st.v);
-    if(typeof st.g==="number"){S.gear=clamp(st.g,0,GEARS.length-1);syncGearUI();}
+    var g0=intIn(st.g,0,GEARS.length-1);
+    if(g0!==null){S.gear=g0;syncGearUI();}
     if(st.l&&LISTEN[st.l]){S.listen=st.l;syncListenUI();}
-    if(st.c){S.selected=clamp(st.c,1,P.cylCount);
+    var c0=intIn(st.c,1,P.cylCount);
+    if(c0!==null){S.selected=c0;
       cylBtns.forEach(function(b,i){b.classList.toggle("sel",i===S.selected-1);});}
-    if(st.m){S.misfireOn=true;S.misfireCyl=clamp(st.m,1,P.cylCount);}
-    if(typeof st.k==="number")S.intakeLeak=clamp(st.k,0,100)/100;
-    if(typeof st.r==="number")S.sparkRetard=clamp(st.r,0,15);
+    var m0=intIn(st.m,1,P.cylCount);
+    if(m0!==null){S.misfireOn=true;S.misfireCyl=m0;}
+    var k0=numIn(st.k,0,100);if(k0!==null)S.intakeLeak=k0/100;
+    var r0=numIn(st.r,0,15);if(r0!==null)S.sparkRetard=r0;
     if(st.t)tuneFromArray(st.t);
-    if(st.f&&st.f.length===3){
+    if(Array.isArray(st.f)&&st.f.length===3&&
+       st.f.every(function(v){return v===0||v===1;})){
       S.showCell=!!st.f[0];$("cellBtn").classList.toggle("on",S.showCell);
       setCinematic(!!st.f[1]);
       S.haptics=!!st.f[2];
@@ -7285,12 +7450,14 @@ function drawFiringRing(){
     var x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;
     var beta=cylState[n-1].beta;
     var lit=S.mode==="running"&&beta<80&&S.dpMax>400;
-    var mis=S.misfireOn&&n===S.misfireCyl;
+    var mis=S.misfireOn&&n===S.misfireCyl&&
+      !(typeof CH!=="undefined"&&CH.hideFault); /* during diagnosis the dead
+      node simply stays dark (weight 0 below) — no red label giving it away */
     /* pulse weight = this cylinder's actual pressure rise: dpMax already
        carries fuel cut / catch / lean; the misfire cylinder rises by 0.
        Node size and glow scale with it, so a dead cylinder visibly
        breaks the ring's rhythm instead of just changing colour. */
-    var weight=mis?0:clamp(S.dpMax/P.dpRef,0,1);
+    var weight=(S.misfireOn&&n===S.misfireCyl)?0:clamp(S.dpMax/P.dpRef,0,1);
     var glow=lit&&!mis?(1-beta/80)*(0.30+0.70*weight):0;
     var nodeR=(P.cylCount===4?26:21)*(0.80+0.28*weight);
     g.beginPath();g.arc(x,y,nodeR,0,7);
@@ -7418,7 +7585,17 @@ function updateTelemetry(){
 /* =====================================================================
    Self-tests (numeric verification of the model)
    ===================================================================== */
+var selfTestCache=null;
 function selfTests(){
+  /* The suite verifies stock calibrations and pure-function invariants
+     for all three engines; its result does not depend on the current
+     engine/tune/faults (each section saves and restores what it touches).
+     Run it once at load and re-render the cached lines on engine switch
+     instead of re-running seconds of sweeps on every switch. */
+  if(selfTestCache){
+    $("selfTest").innerHTML=selfTestCache;
+    return;
+  }
   var current=S.engine,lines=[];
   ["v12","h2r","rg500"].forEach(function(id){
     applyEngineParams(id);
@@ -7815,8 +7992,72 @@ function selfTests(){
     lines.push((codeBack&&codeBack.c==="drag"&&codeBack.et===11.6
       ?"✓":"✗ FAILED")+" drag score code: ET/trap/reaction round-trip and verify");
   })();
+  /* Final-review invariants: mean-torque identity vs brute force,
+     untrusted storage/code sanitizers, extreme tune corners finite. */
+  (function auditTests(){
+    applyEngineParams("v12");resetTuneStock();
+    var prm=steadyPrm(4000,1,{misfireCyl:5});
+    var brute=0;for(var i=0;i<360;i++)brute+=indicatedTorque(i*2,prm);
+    brute/=360;
+    var fast=meanIndicatedTorque(prm);
+    lines.push((Math.abs(fast-brute)<1e-6?"✓":"✗ FAILED")+
+      " mean torque identity: single-cylinder quadrature "+fast.toFixed(4)+
+      " Nm = brute-force 12-cylinder sum "+brute.toFixed(4)+" Nm (misfire case)");
+    var sb=sanitizeBests(5),sb2=sanitizeBests({dyno_v12:99999,diag_h2r:"x",
+      daily_2026_01_01:10,"daily_2026-12-29":750,
+      dragBest_v12:{et:"fast"},dragBest_h2r:{et:9.7,trap:250,reaction:0.2,
+        splits:[{d:18.288,t:2.0}],samples:[[0,0],[1,20]]}});
+    var sa=sanitizeAch({unlocked:{dyno_v12:"2026-12-29",bogus:"2026-12-29",
+      diag_first:42}},ACH_DEFS.map(function(d){return d.id;}));
+    var storeOk=Object.keys(sb).length===0&&sb2.dyno_v12===undefined&&
+      sb2.diag_h2r===undefined&&sb2["daily_2026-12-29"]===750&&
+      !sb2.dragBest_v12&&!!sb2.dragBest_h2r&&
+      sa.unlocked.dyno_v12==="2026-12-29"&&sa.unlocked.bogus===undefined&&
+      sa.unlocked.diag_first===""&&sa.counters.diagStreak===0;
+    lines.push((storeOk?"✓":"✗ FAILED")+
+      " untrusted storage: corrupt bests/achievements records sanitized "+
+      "(valid entries kept, bogus dropped, counters always present)");
+    function mkCode(prefix,obj){
+      var pl=btoa(JSON.stringify(obj)).replace(/\+/g,"-")
+        .replace(/\//g,"_").replace(/=+$/,"");
+      return prefix+"."+pl+"."+hashStr(pl).toString(36);
+    }
+    var hostileBuild=parseBuildCode(mkCode("ELB1",{e:"v12",peakP:1e9,
+      peakT:-5,tune:"<svg onload=x>",unit:"<b>X</b>",ach:999,
+      t:[0,0,0,98,1,1,1,0]}));
+    var hostileScore=parseScoreCode(mkCode("EL2",{c:"dyno",e:"v12",s:999.9}));
+    var codeOk=hostileBuild===null&&hostileScore===null;
+    lines.push((codeOk?"✓":"✗ FAILED")+
+      " hostile codes: out-of-range build card and fractional score rejected "+
+      "even with a valid checksum");
+    var cornerBad=0;
+    ["v12","h2r","rg500"].forEach(function(id){
+      applyEngineParams(id);
+      [{cam:-12,comp:-1,spark:-8,octane:91,header:0.8,flywheel:0.6,
+        pulley:0.85,intercooler:0},
+       {cam:12,comp:1.5,spark:10,octane:91,header:0.8,flywheel:0.6,
+        pulley:1.18,intercooler:0}].forEach(function(corner){
+        resetTuneStock();setTune(corner);
+        var savedDmg=S.damage;S.damage=100;
+        for(var rpm=0;rpm<=P.limiterRpm;rpm+=1000){
+          var pr=steadyPrm(rpm,1,{misfireCyl:1,leak:1,retard:15});
+          if(!isFinite(meanIndicatedTorque(pr))||!isFinite(pr.pInt)||
+             !isFinite(pr.dpMax)||!isFinite(pr.egt))cornerBad++;
+        }
+        S.damage=savedDmg;
+      });
+    });
+    resetTuneStock();
+    lines.push((cornerBad===0?"✓":"✗ FAILED")+
+      " extreme corners: all knobs at both stops + misfire + 100% leak + "+
+      "15° retard + 100% damage stay finite on all 3 engines (rpm 0..limiter)");
+    lines.push(DRAG_NOTE.indexOf("218")!==-1?"✓ drag trap honesty: V12 "+
+      "≈230 km/h model trap vs ≈218 km/h published reference disclosed in "+
+      "the Model panel with the sensitivity reason":"✗ FAILED trap disclosure");
+  })();
   applyEngineParams(current);
-  $("selfTest").innerHTML=lines.join("<br>");
+  selfTestCache=lines.join("<br>");
+  $("selfTest").innerHTML=selfTestCache;
   if(window.console)console.info("[Engine Lab self-test]\n"+lines.join("\n"));
 }
 
@@ -7854,7 +8095,7 @@ function frame(now){
       cam.target[cti]+=(camGoal.target[cti]-cam.target[cti])*0.08;
     if(Math.abs(camGoal.yaw-cam.yaw)<0.002)camGoal=null;
   }
-  if(gl)renderGL();else render2D();
+  if(gl&&!glLost)renderGL();else render2D();
   drawGauge();
   updateAudio();
   /* Chart: redraw the live marker at ~15 Hz from the cached table;
