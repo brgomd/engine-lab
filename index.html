@@ -205,8 +205,8 @@
   /* Challenges */
   #grpChallenges[open]{flex:1 0 100%;min-width:0}
   .chalBody{flex-direction:column;align-items:stretch!important;min-width:0;width:100%}
-  #grpChallenges .chalBody{max-height:56dvh;overflow-y:auto}
-  .chalGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  #grpChallenges .chalBody{max-height:56dvh;overflow-y:auto;overflow-x:hidden}
+  .chalGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
   .chalGrid button{min-width:0;background:#171d23;border:1px solid #2a323b;border-radius:4px;color:#d7dce1;
     min-height:44px;padding:6px 8px;cursor:pointer;text-align:left;font-size:12.5px;font-weight:600}
   .chalGrid button small{display:block;color:#77828f;font-weight:400;font-size:10.5px;margin-top:1px;line-height:1.35}
@@ -250,10 +250,46 @@
     height:36px;min-height:36px;padding:0 8px;font-size:11.5px;flex:1 1 140px;min-width:0}
   #chalBests{margin-top:7px;font-size:11.5px;color:#77828f;line-height:1.55;overflow-wrap:anywhere}
   #chalStatus,#chalResult{overflow-wrap:anywhere}
+  /* Drag strip HUD (Stage 6): ET clock, speed, progress vs ghost */
+  #dragHud{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;z-index:6;
+    width:min(580px,calc(100% - 16px));display:none;pointer-events:none;
+    background:rgba(11,14,17,.88);border:1px solid #33404d;border-radius:5px;
+    padding:8px 12px 10px}
+  #dragHud.on{display:block}
+  #dragHudTop{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  #dragClock{font-size:24px;font-weight:700;color:#ffe1a1;line-height:1}
+  #dragClock small{font-size:10px;color:#8b95a1;letter-spacing:.12em}
+  #dragSpeed{font-size:17px;font-weight:700;color:#e8edf1}
+  #dragSpeed small{font-size:10px;color:#8b95a1}
+  #dragDistOut{font-size:12.5px;color:#9fb0bf}
+  #dragDelta{margin-left:auto;font-size:13px;font-weight:700;color:#9fb0bf}
+  #dragDelta.ahead{color:#7fd08c}#dragDelta.behind{color:#f0a35e}
+  #dragTree{display:flex;gap:5px;align-items:center}
+  #dragTree .tl{width:15px;height:15px;border-radius:50%;background:#1a1f24;border:2px solid #2a323b}
+  #dragTree .tl.amber{background:#e8a33d;border-color:#c99a2e}
+  #dragTree .tl.green{background:#3fae5a;border-color:#2e7d46}
+  #dragTree .tl.red{background:#b03a30;border-color:#8a2a24}
+  #dragTrack{position:relative;height:14px;margin-top:8px;background:#141920;
+    border:1px solid #2a323b;border-radius:3px}
+  #dragFill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#8a6a24,#e8b64c);border-radius:2px}
+  #dragGhostMark{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:#7fd4e8;border-radius:2px}
+  #dragTrack .splitTick{position:absolute;top:0;bottom:0;width:1px;background:rgba(220,230,240,.35)}
+  #dragShiftBtn{pointer-events:auto;background:#33270f;border:1px solid #8a6a24;
+    color:#ffe1a1;border-radius:4px;min-height:38px;padding:0 14px;cursor:pointer;
+    font-size:13px;font-weight:700}
+  #dragShiftBtn:active{background:#4a380f}
+  #dragSplitLine{margin-top:5px;font-size:11px;color:#8b95a1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #dragSetup{display:none;margin-top:8px}
+  #dragSetup.on{display:block}
+  #dragSetup .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+  #dragSetup input{background:#0b0e11;border:1px solid #232a32;border-radius:3px;color:#d7dce1;
+    height:36px;min-height:36px;padding:0 8px;font-size:11.5px;flex:1 1 160px;min-width:0}
+  #dragGhostInfo{font-size:11.5px;color:#9fb0bf;line-height:1.55;margin-top:6px;overflow-wrap:anywhere}
+  #dragGhostInfo b{color:#7fd4e8}
   /* Garage / progression (Stage 4) */
   #grpGarage[open]{flex:1 0 100%;min-width:0}
   .garageBody{flex-direction:column;align-items:stretch!important;min-width:0;width:100%}
-  #grpGarage .garageBody{max-height:56dvh;overflow-y:auto}
+  #grpGarage .garageBody{max-height:56dvh;overflow-y:auto;overflow-x:hidden}
   #garageBests{font-size:11.5px;color:#9fb0bf;line-height:1.6;overflow-wrap:anywhere}
   #garageBests b{color:#d7dce1}
   .achGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
@@ -266,7 +302,8 @@
     background:rgba(29,24,12,.95);border:1px solid #8a6a24;color:#ffe1a1;border-radius:4px;
     padding:8px 11px;font-size:12.5px;font-weight:600}
   #achToast small{display:block;color:#c9b98a;font-weight:400;font-size:11px;margin-top:1px}
-  @media (max-width:820px){.chalGrid{grid-template-columns:1fr 1fr}.achGrid{grid-template-columns:1fr 1fr}}
+  @media (max-width:820px){.chalGrid{grid-template-columns:1fr 1fr}.achGrid{grid-template-columns:1fr 1fr}
+    #dragClock{font-size:19px}#dragSpeed{font-size:14px}#dragHud{bottom:6px;padding:6px 9px 8px}}
   @media (max-width:820px){#tuneGrid{grid-template-columns:1fr}
     .tuneBody{min-width:0}.tuneRow label{flex-basis:112px}}
 
@@ -329,6 +366,18 @@
   <div id="gearIndicator" aria-label="Current gear">N<small>GEAR</small></div>
   <div id="viewHint">Drag to orbit · pinch / scroll to zoom · click a component to inspect · pedal / <b>W</b> / <b>Space</b> throttle · <b>↑</b><b>↓</b> shift</div>
   <div id="achToast" role="status"></div>
+  <div id="dragHud" aria-label="Drag strip timing">
+    <div id="dragHudTop">
+      <span id="dragTree"><span class="tl" id="dt1"></span><span class="tl" id="dt2"></span><span class="tl" id="dt3"></span><span class="tl" id="dtG"></span></span>
+      <span id="dragClock" class="mono">0.000<small> ET s</small></span>
+      <span id="dragSpeed" class="mono">0<small> km/h</small></span>
+      <span id="dragDistOut" class="mono">0 m</span>
+      <span id="dragDelta" class="mono"></span>
+      <button id="dragShiftBtn" type="button">SHIFT +</button>
+    </div>
+    <div id="dragTrack"><div id="dragFill"></div><div id="dragGhostMark"></div></div>
+    <div id="dragSplitLine" class="mono">402.336 m · quarter mile</div>
+  </div>
   <div id="inspectCard" role="dialog" aria-label="Component inspector">
     <button id="inspectClose" aria-label="Close inspector">×</button>
     <h3 id="inspectTitle"></h3><p id="inspectFn"></p>
@@ -489,11 +538,25 @@
       <button data-chal="dyno">Dyno King<small id="chalDescDyno">build to a power target inside EGT / knock limits</small><small class="best" id="bestDyno"></small></button>
       <button data-chal="diag">Fault Diagnosis<small>hidden fault — find it by ear, chart and telemetry</small><small class="best" id="bestDiag"></small></button>
       <button data-chal="launch">Launch &amp; Shift<small id="chalDescLaunch">reaction, launch and shift points, scored</small><small class="best" id="bestLaunch"></small></button>
+      <button data-chal="drag">Drag 402 m<small id="chalDescDrag">quarter mile vs a ghost rival, splits + trap speed</small><small class="best" id="bestDrag"></small></button>
       <button data-chal="daily">Daily Challenge<small id="chalDescDaily">same seeded challenge for everyone today (UTC)</small><small class="best" id="bestDaily"></small></button>
     </div>
     <div id="chalStatus" class="mono">Pick a challenge. Scores are 0–1000 and computed from the model, not from animation. Exiting a challenge restores your previous tune, faults and damage.</div>
     <div id="launchLights"><div class="lamp" id="lamp1"></div><div class="lamp" id="lamp2"></div><div class="lamp" id="lamp3"></div><span id="lampText"></span></div>
     <div id="chalActions"></div>
+    <div id="dragSetup">
+      <div style="font-size:12px;color:#8b95a1">Ghost rival:</div>
+      <div class="row" role="group" aria-label="Ghost rival selector">
+        <button class="ansBtn" data-ghost="stock">Stock ghost</button>
+        <button class="ansBtn" data-ghost="track">Track ghost</button>
+        <button class="ansBtn" data-ghost="best">Your best</button>
+      </div>
+      <div class="row">
+        <input id="ghostCodeIn" placeholder="Paste a friend's build code to race that build" aria-label="Build code ghost">
+        <button class="togBtn" id="ghostCodeBtn">Race this build</button>
+      </div>
+      <div id="dragGhostInfo" class="mono"></div>
+    </div>
     <div id="diagAnswers">
       <div style="font-size:12px;color:#8b95a1">Your diagnosis:</div>
       <div class="row" role="group" aria-label="Fault type answer">
@@ -616,10 +679,10 @@ v12:{
   burnBase:48,burnDrop:10,vePeakRpm:6650,veWidth:2850,veBase:0.855,veAmp:0.16,veDrop:0.035,veDropStart:0.93,
   fric:[0.52,0.000115,6.5e-9],fricConst:6,starterTorque:140,catchRpm:400,
   launchRpm:4800,clutchCap:[400,820],tractionG:1.02,dynoGear:4,clutchTime:1.15,clutchSlip:26,
-  gears:[{name:"N",ratio:0},{name:"1",ratio:3.91},{name:"2",ratio:2.47},
-    {name:"3",ratio:1.76},{name:"4",ratio:1.38},{name:"5",ratio:1.14},
-    {name:"6",ratio:0.94},{name:"7",ratio:0.79}],
-  finalDrive:3.0,wheelR:0.35,vehMass:1525,dragCdA:0.62,rollC:0.012,
+  gears:[{name:"N",ratio:0},{name:"1",ratio:3.91},{name:"2",ratio:2.90},
+    {name:"3",ratio:2.25},{name:"4",ratio:1.80},{name:"5",ratio:1.45},
+    {name:"6",ratio:1.18},{name:"7",ratio:0.98}],
+  finalDrive:3.0,wheelR:0.35,vehMass:1625,dragCdA:0.70,rollC:0.012,driveEff:0.85,
   pulsesPerRev:6,pipe:{segs:[[0.85,42],[0.50,52],[1.05,76]],intake:[0.34,48]},
   camYaw:2.42,camDist:1560,camTargetY:52,deckDist:225,flameDist:222,
   modelNote:"Procedural simulation, not factory CAD. Exact slider-crank kinematics "+
@@ -630,7 +693,9 @@ v12:{
     "displayed cycle-mean torque, IMEP and BMEP are integrated from the "+
     "actual simulation steps over the last 720° of crank rotation. "+
     "Assumed, not published: rod length <b>140 mm</b>, cylinder spacing "+
-    "<b>107 mm</b>, gear ratios, friction curve and gas-exchange calibration."
+    "<b>107 mm</b>, gear ratios, friction curve and gas-exchange calibration. "+
+    "Vehicle model: 1,525 kg dry + driver/fuel = <b>1,625 kg</b>, CdA 0.70 m², "+
+    "AWD drivetrain efficiency <b>0.85</b> (all assumed, disclosed for the drag strip)."
 },
 h2r:{
   id:"h2r",name:"Ninja H2R Supercharged",sub:"· Kawasaki Ninja H2R · supercharged inline-four",
@@ -646,7 +711,7 @@ h2r:{
   gears:[{name:"N",ratio:0},{name:"1",ratio:2.60},{name:"2",ratio:2.05},
     {name:"3",ratio:1.68},{name:"4",ratio:1.42},{name:"5",ratio:1.23},
     {name:"6",ratio:1.08}],
-  finalDrive:3.8,wheelR:0.31,vehMass:300,dragCdA:0.55,rollC:0.015,
+  finalDrive:3.8,wheelR:0.31,vehMass:300,dragCdA:0.55,rollC:0.015,driveEff:0.90,
   pulsesPerRev:2,pipe:{segs:[[0.42,38],[0.35,48],[0.85,64]],intake:[0.19,42]},
   camYaw:0.85,camDist:1180,camTargetY:35,deckDist:152,flameDist:150,
   modelNote:"Procedural simulation, not factory CAD. Same exact slider-crank + "+
@@ -675,11 +740,11 @@ rg500:{
   dpCoeff:4250,dpRef:4700,pressRef:4700,sparkBase:17,sparkGain:6,sparkRpmRef:9500,
   burnBase:40,burnDrop:10,vePeakRpm:9200,veWidth:1500,veBase:0.5,veAmp:0.5,veDrop:0,veDropStart:0.95,
   fric:[0.50,0.000055,2.2e-9],fricConst:1.2,starterTorque:42,catchRpm:720,
-  launchRpm:7800,clutchCap:[34,26],tractionG:1.05,dynoGear:1,clutchTime:4.0,clutchSlip:60,
-  gears:[{name:"N",ratio:0},{name:"1",ratio:2.75},{name:"2",ratio:1.94},
-    {name:"3",ratio:1.53},{name:"4",ratio:1.27},{name:"5",ratio:1.09},
-    {name:"6",ratio:0.96}],
-  finalDrive:2.90,wheelR:0.31,vehMass:235,dragCdA:0.50,rollC:0.015,
+  launchRpm:7800,clutchCap:[34,26],tractionG:1.05,dynoGear:1,clutchTime:2.2,clutchSlip:60,
+  gears:[{name:"N",ratio:0},{name:"1",ratio:2.93},{name:"2",ratio:2.09},
+    {name:"3",ratio:1.63},{name:"4",ratio:1.33},{name:"5",ratio:1.13},
+    {name:"6",ratio:0.98}],
+  finalDrive:5.60,wheelR:0.31,vehMass:235,dragCdA:0.50,rollC:0.015,driveEff:0.90,
   pulsesPerRev:4,pipe:{segs:[[0.35,38],[0.30,92],[0.16,96],[0.21,64],[0.12,34]],intake:[0.22,40]},
   camYaw:0.85,camDist:1080,camTargetY:30,deckDist:150,flameDist:148,
   modelNote:"Procedural simulation, not factory CAD. A real <b>two-stroke cycle</b>: "+
@@ -697,8 +762,10 @@ rg500:{
     "path distinct from four-stroke knock. Reference figures chosen (sources vary "+
     "94–95 hp): <b>95 PS @ 9,500 rpm, 70.6 Nm (7.2 kgf·m) @ 8,500 rpm</b>, 498 cc "+
     "(56.0 × 50.6 mm), ≈154 kg dry. Assumed, not published: rod length <b>100 mm</b>, "+
-    "idle 1,500 rpm, redline 10,500, gear ratios, 154 kg dry + fluids + rider ≈ "+
-    "<b>235 kg</b> vehicle model, port timings, friction and scavenging calibration."
+    "idle 1,500 rpm, redline 10,500, gear ratios (75/105/134/165/194/224 km/h "+
+    "at the limiter), 154 kg dry + fluids + rider ≈ "+
+    "<b>235 kg</b> vehicle model, chain efficiency 0.90, port timings, friction "+
+    "and scavenging calibration."
 }};
 var P=null,CYL=[],fireAngleOf={},pinPhase=[],GEARS=[];
 /* ---------------- Tune Lab state ----------------
@@ -844,6 +911,17 @@ var PIPE_NOTE=" <b>1-D pipe acoustics</b> (assumed geometry, disclosed): exhaust
   "that line is the exhaust sound source; the teal chart trace is the modeled pressure at the "+
   "selected cylinder's exhaust port; visual pulse packets travel at a(T) slowed ~140×. "
   +"Pipe lengths/diameters are model assumptions, not factory data.";
+var DRAG_NOTE=" <b>Drag 402 m</b> (vehicle assumptions disclosed): quarter mile "+
+  "(402.336 m) on the live clutch/gear vehicle model with drivetrain efficiency "+
+  "(V12 AWD 0.85 at 1,625 kg wet, bikes chain 0.90), traction/wheelie cap during "+
+  "clutch engagement, tire-temperature traction factor (burnout heats toward the "+
+  "88 °C sweet spot), sportsman tree, reaction separate from ET, splits at "+
+  "60 ft / 330 ft / 1/8 mi / 1000 ft / 1/4 mi interpolated in simulation substeps. "+
+  "The ghost rival is a deterministic simulation of its build — steady WOT torque "+
+  "curve from this gas model through the same clutch/gear/drag vehicle model, "+
+  "shifting at 96% of the limiter — so the same build code always produces the "+
+  "same ghost ET and splits. Stock reference ETs in-model: V12 ≈10.3 s @ 230 km/h, "+
+  "H2R ≈9.6 s @ 254 km/h, RG500 ≈11.6 s @ 187 km/h.";
 function egtSteady(rpm,throttle,dpMax,knock){
   var loadF=clamp(dpMax/P.dpRef,0,1);
   if(P.twoStroke){
@@ -1372,7 +1450,10 @@ var S={
   lastShiftRpm:0, lastShiftFrom:0, gulpTimer:0, prevFuelCut:false,
   haptics:false, hapticCount:0, showCell:true, cinematic:false,
   plugFoul:0, bandHold:0, bandBest:0,
-  rollerAngle:0, smokeDensity:0
+  rollerAngle:0, smokeDensity:0,
+  /* Stage 6 drag: distance/ET integrated in stepSim substeps */
+  dragDist:0, dragElapsed:0, dragRunning:false, dragSplits:[], dragFinished:null,
+  tractionFactor:1, brakeStand:false, burnout:false, tireTemp:24
 };
 S.tune=TUNE;
 function faultSummary(){
@@ -1456,8 +1537,12 @@ function gearLoadAndInertia(){
   }
   var v=S.rpm/60/total*2*Math.PI*P.wheelR;         /* m/s */
   var drag=0.5*1.225*P.dragCdA*v*v+P.vehMass*9.81*P.rollC;/* N */
-  var load=drag*P.wheelR/total/0.92;                /* Nm at crank */
-  var jVeh=P.vehMass*P.wheelR*P.wheelR/(total*total);
+  /* drivetrain efficiency (Stage 6 vehicle calibration): road load and
+     vehicle inertia are both reflected through it, so wheel power is
+     brake power × eta (V12 AWD 0.85, chain-drive bikes 0.90) */
+  var eta=P.driveEff||0.92;
+  var load=drag*P.wheelR/total/eta;                 /* Nm at crank */
+  var jVeh=P.vehMass*P.wheelR*P.wheelR/(total*total)/eta;
   return{load:load,inertia:P.inertia*TUNE.flywheel+jVeh,speed:v*3.6};
 }
 /* ---- Stage 3 input model: pedal travel curve, spring return, one
@@ -1493,6 +1578,7 @@ function smokeDensityCalc(){
   if(S.knock>0.55)d+=0.25;
   if(S.throttle<0.10&&S.rpm>P.limiterRpm*0.55)d+=0.30;        /* rich overrun */
   if(S.intakeLeak>0.3)d+=0.10;
+  if(S.burnout)d+=0.85; /* tire smoke on the brake stand */
   return clamp(d,0,1);
 }
 function updateGasParams(dt){
@@ -1833,7 +1919,7 @@ function updateScenario(dt){
   if(!S.scenario){
     /* the Launch challenge drives scenarioThrottle itself (staging
        hold); wiping it here would let revs decay before green */
-    if(!(typeof CH!=="undefined"&&CH.active==="launch"))S.scenarioThrottle=0;
+    if(!(typeof CH!=="undefined"&&(CH.active==="launch"||CH.active==="drag")))S.scenarioThrottle=0;
     return;
   }
   S.scenarioT+=dt;
@@ -2007,10 +2093,31 @@ function stepSim(dt){
     if(S.clutchActive&&gl.clutchTorque!==undefined){
       var v=S.launchSpeed;
       var dragF=0.5*1.225*P.dragCdA*v*v+P.vehMass*9.81*P.rollC;
-      var tractive=Math.min(gl.clutchTorque*gl.total*0.92/P.wheelR,
-                            P.tractionG*P.vehMass*9.81); /* traction / wheelie limit */
-      S.launchSpeed=Math.max(0,v+(tractive-dragF)/P.vehMass*h);
+      var tractive=Math.min(gl.clutchTorque*gl.total*(P.driveEff||0.92)/P.wheelR,
+                            P.tractionG*S.tractionFactor*P.vehMass*9.81); /* traction / wheelie limit */
+      S.launchSpeed=S.brakeStand?0:Math.max(0,v+(tractive-dragF)/P.vehMass*h);
       S.roadKmh=S.launchSpeed*3.6;
+    }
+    /* Stage 6 drag timing: distance and ET integrate in the same
+       substeps that integrate rpm/vehicle speed; split crossings are
+       interpolated inside the substep, so ET/splits/trap speed are
+       model results at sub-millisecond resolution, not frame samples. */
+    if(S.dragRunning){
+      var vDrag=S.clutchActive?S.launchSpeed:S.roadKmh/3.6;
+      var prevDist=S.dragDist,prevElapsed=S.dragElapsed;
+      S.dragDist+=vDrag*h;S.dragElapsed+=h;
+      if(typeof DRAG_SPLITS!=="undefined"){
+        for(var dsi=0;dsi<DRAG_SPLITS.length;dsi++){
+          var mark=DRAG_SPLITS[dsi].d;
+          if(prevDist<mark&&S.dragDist>=mark&&
+             !S.dragSplits.some(function(x){return x.d===mark;})){
+            var frac=(mark-prevDist)/Math.max(S.dragDist-prevDist,1e-12);
+            S.dragSplits.push({d:mark,t:prevElapsed+frac*h,v:vDrag*3.6});
+            if(mark>=402.336&&!S.dragFinished)
+              S.dragFinished={et:prevElapsed+frac*h,trap:vDrag*3.6};
+          }
+        }
+      }
     }
     /* blowdown crossing (beta=180°) spawns that cylinder's exhaust pulse */
     if(S.mode==="running"&&dThetaRad>0){
@@ -2480,7 +2587,7 @@ function addDynoCell(){
   /* dyno cabinet hint */
   box(-1240,-40,-420,240,330,420,[0.62,0.66,0.72]);
   box(-1240,150,-420,260,40,440,dark);
-  addMesh(cell,MAT.dark,{order:-1,visible:function(){return S.showCell;}});
+  addMesh(cell,MAT.dark,{order:-1,visible:function(){return S.showCell&&!dragActive();}});
   var glow=new Geo();
   [-460,0,460].forEach(function(gx){
     glow.box(mMul(mTrans(gx,714,60),mScale(260,12,80)),[1,1,1]);
@@ -2489,7 +2596,7 @@ function addDynoCell(){
   glow.box(mMul(mTrans(0,714,1040),mScale(900,12,54)),[1,1,1]);
   addMesh(glow,{c:[0.9,0.93,0.97],metal:0,rough:1},
     {emissive:function(){return [0.50,0.54,0.60];},
-     visible:function(){return S.showCell&&qualityIdx<3;}});
+     visible:function(){return S.showCell&&qualityIdx<3&&!dragActive();}});
   /* roller: one wide drum, rotates with road speed */
   var roller=new Geo();
   roller.cyl(mRotZ(Math.PI/2),72,72,680,24,[0.8,0.82,0.86],true,true);
@@ -2498,9 +2605,111 @@ function addDynoCell(){
                [0.45,0.47,0.5]);
   }
   var rollerZ=P.layout==="inline"?400:(P.layout==="square"?0:470);
-  addMesh(roller,MAT.steel,{visible:function(){return S.showCell;},
+  addMesh(roller,MAT.steel,{visible:function(){return S.showCell&&!dragActive();},
     matrix:function(){
       return mMul(mTrans(0,-272,rollerZ),mRotX(S.rollerAngle));
+    }});
+}
+/* ---- Stage 6 drag strip: merged procedural environment (1 draw call
+   for lanes/walls/boards/tree post, 5 lamp meshes, 1 ghost marker).
+   Forward is -Z; the strip scrolls +Z under the stationary engine at
+   12.5 mm per metre, so split boards pass the engine exactly when the
+   timing model crosses them. Ghost lane centre x=+880. ---- */
+var DRAG_SCALE=12.5;
+function addDragStrip(){
+  var g=new Geo();
+  var asphalt=[0.30,0.31,0.34],line=[0.92,0.94,0.96],amber=[1.15,0.82,0.30],
+      wall=[0.55,0.58,0.62],board=[0.16,0.20,0.26];
+  function box(x,y,z,sx,sy,sz,col){g.box(mMul(mTrans(x,y,z),mScale(sx,sy,sz)),col);}
+  /* surface: two lanes + shoulders, z +700 (behind start) to -5600 */
+  box(440,-198,-2450,1960,6,6300,asphalt);
+  box(0,-194,-2450,760,3,6300,[0.36,0.37,0.40]);      /* player lane */
+  box(880,-194,-2450,760,3,6300,[0.34,0.36,0.40]);    /* ghost lane */
+  /* lane edge lines + centre dashes */
+  [-392,392,488,1272].forEach(function(x){box(x,-191,-2450,14,3,6300,line);});
+  for(var dz=560;dz>-5400;dz-=320)box(440,-191,dz,16,3,150,amber);
+  /* start line + split lines + finish checkers */
+  box(440,-190,0,1680,4,26,line);
+  [18.288,100.584,201.168,304.8].forEach(function(d){
+    box(440,-190,-d*DRAG_SCALE,1680,4,18,amber);
+  });
+  for(var fx=0;fx<14;fx++)for(var fz=0;fz<2;fz++)
+    box(-360+fx*122,-190,-402.336*DRAG_SCALE+(fz?34:-34),116,4,60,
+        (fx+fz)%2?[0.08,0.08,0.09]:line);
+  /* low walls both sides, segmented so the scroll reads as speed */
+  for(var wz=640;wz>-5400;wz-=420){
+    box(-500,-150,wz,44,92,390,wall);
+    box(1380,-150,wz,44,92,390,wall);
+    box(-500,-102,wz,48,10,390,amber);
+    box(1380,-102,wz,48,10,390,amber);
+  }
+  /* distance boards at every split, both sides */
+  [18.288,100.584,201.168,304.8,402.336].forEach(function(d){
+    var z=-d*DRAG_SCALE;
+    [-560,1440].forEach(function(x){
+      box(x,-120,z,26,170,26,wall);
+      box(x,8,z,190,120,18,board);
+      box(x,8,z-12,150,84,6,amber);
+      box(x,8,z+12,150,84,6,amber);
+    });
+  });
+  /* christmas tree post between the lanes at the start line */
+  box(440,-40,-150,34,330,34,wall);
+  box(440,150,-150,120,300,30,board);
+  box(440,-196,-150,190,10,190,wall);
+  addMesh(g,MAT.dark,{order:-1,
+    visible:function(){return dragActive();},
+    matrix:function(){return mTrans(0,0,S.dragDist*DRAG_SCALE);}});
+  /* tree lamps: emissive state comes from the timing model */
+  var lampDefs=[
+    {y:262,kind:"amber",idx:0},{y:196,kind:"amber",idx:1},
+    {y:130,kind:"amber",idx:2},{y:56,kind:"green",idx:0},
+    {y:-8,kind:"red",idx:0}];
+  lampDefs.forEach(function(def){
+    var lg=new Geo();
+    lg.sphere(mTrans(440,def.y,-124),27,14,[1,1,1]);
+    addMesh(lg,{c:[0.20,0.21,0.23],metal:0.2,rough:0.5},{
+      visible:function(){return dragActive();},
+      matrix:function(){return mTrans(0,0,S.dragDist*DRAG_SCALE);},
+      emissive:function(){
+        var st=dragLampState();
+        var on=def.kind==="amber"?st.amber>def.idx
+              :def.kind==="green"?st.green:st.red;
+        if(!on)return [0,0,0];
+        return def.kind==="amber"?[1.5,0.85,0.15]
+              :def.kind==="green"?[0.25,1.5,0.45]:[1.6,0.22,0.15];
+      }});
+  });
+  /* ghost rival marker: translucent silhouette in the right lane,
+     positioned by the ghost's simulated distance relative to yours */
+  var ghost=new Geo();
+  if(P.layout==="vee"){
+    /* low wedge silhouette: sill, sloped nose, cabin, rear wing */
+    ghost.box(mMul(mTrans(0,-152,20),mScale(300,58,640)),[1,1,1]);
+    ghost.box(mMul(mTrans(0,-138,-300),mMul(mRotX(0.30),mScale(286,34,190))),[1,1,1]);
+    ghost.box(mMul(mTrans(0,-104,70),mScale(240,46,300)),[1,1,1]);
+    ghost.box(mMul(mTrans(0,-92,322),mScale(320,14,64)),[1,1,1]);
+    [[-138,-218],[138,-218],[-138,232],[138,232]].forEach(function(w){
+      ghost.cyl(mMul(mTrans(w[0],-160,w[1]),mRotZ(Math.PI/2)),40,40,34,14,[1,1,1],true,true);
+    });
+  }else{
+    ghost.box(mMul(mTrans(0,-132,0),mScale(82,64,520)),[1,1,1]);
+    ghost.box(mMul(mTrans(0,-92,-30),mScale(66,42,230)),[1,1,1]);
+    [[-215],[215]].forEach(function(w){
+      ghost.cyl(mMul(mTrans(0,-158,w[0]),mRotZ(Math.PI/2)),44,44,26,14,[1,1,1],true,true);
+    });
+  }
+  addMesh(ghost,{c:[0.16,0.42,0.52],metal:0.1,rough:0.4},{
+    transparent:true,depthWrite:false,order:5,
+    alpha:function(){return 0.30;},
+    emissive:function(){return [0.02,0.08,0.11];},
+    visible:function(){
+      if(!dragActive()||typeof CH==="undefined"||!CH.drag||!CH.drag.ghost)return false;
+      return Math.abs((CH.drag.ghostDist||0)-S.dragDist)<330;
+    },
+    matrix:function(){
+      var rel=((CH.drag.ghostDist||0)-S.dragDist)*DRAG_SCALE;
+      return mTrans(880,0,-rel);
     }});
 }
 function buildEngine(){
@@ -2508,6 +2717,7 @@ function buildEngine(){
   var i,c,st;
   addFloorAndShadow();
   addDynoCell();
+  addDragStrip();
   if(P.layout==="inline"){buildH2R();return;}
   if(P.layout==="square"){buildRG500();return;}
 
@@ -4373,6 +4583,9 @@ function setStartUI(){
 }
 function toggleStart(){
   if(typeof CH!=="undefined"&&CH.active==="launch")return; /* exit the challenge to stop */
+  if(typeof CH!=="undefined"&&CH.active==="drag"&&CH.drag&&
+     ["staging","green","clutch","locked","burnout"].indexOf(CH.drag.phase)!==-1)
+    return; /* timed drag run: exit the challenge to stop */
   initAudio();
   if(S.mode==="off"||S.mode==="stopping"){
     S.mode="cranking";S.crankTimer=0;S.catchFactor=0;S.idleI=0.06;
@@ -4427,6 +4640,13 @@ function requestGear(i){
   if(typeof CH!=="undefined"&&CH.active==="launch"&&CH.launch){
     /* challenge fairness: only +1 upshifts, only once locked in gear */
     if(CH.launch.phase!=="locked"||i!==CH.launch.gear+1)return false;
+  }
+  if(typeof CH!=="undefined"&&CH.active==="drag"&&CH.drag){
+    /* drag fairness: only +1 upshifts, only once the clutch has locked */
+    var dph=CH.drag.phase;
+    if(dph==="staging"||dph==="green"||dph==="clutch"||dph==="burnout"){
+      if(dph!=="locked"||i!==CH.drag.gear+1)return false;
+    }else if(dph==="locked"&&i!==CH.drag.gear+1)return false;
   }
   if(S.scenario)cancelScenario();
   var old=S.gear,oldRatio=GEARS[old].ratio,newRatio=GEARS[i].ratio;
@@ -4936,10 +5156,13 @@ function scoreDiag(answer,fault,seconds){
 
 /* launch scoring: reaction 250 + run time 450 + shift points 300,
    minus limiter abuse. Pure function of measured inputs. */
+/* refTime = measured ideal-driver time (press → target) in the Stage 6
+   vehicle model, minus a small margin: V12 0–100 in 2.89 s, H2R 0–180
+   in 5.33 s, RG500 0–150 in 6.44 s (harness, stock tune, 96% shifts) */
 var LAUNCH_CFG={
-  v12:{target:100,refTime:2.55},
-  h2r:{target:180,refTime:4.85},
-  rg500:{target:150,refTime:10.20}
+  v12:{target:100,refTime:2.80},
+  h2r:{target:180,refTime:5.20},
+  rg500:{target:150,refTime:6.30}
 };
 function scoreLaunch(reaction,runTime,shiftRpms,limiterT,limiterRpm,refTime){
   var reactionPts=250*clamp((0.80-reaction)/(0.80-0.15),0,1);
@@ -4994,18 +5217,21 @@ function parseScoreCode(code){
     while(b64.length%4)b64+="=";
     var o=JSON.parse(atob(b64));
     if(!o||typeof o.s!=="number"||!isFinite(o.s)||o.s<0||o.s>1000)return null;
-    if(["dyno","diag","launch","daily"].indexOf(o.c)===-1)return null;
+    if(["dyno","diag","launch","drag","daily"].indexOf(o.c)===-1)return null;
     if(["v12","h2r","rg500"].indexOf(o.e)===-1)return null;
-    if(o.t!==undefined&&["dyno","diag","launch"].indexOf(o.t)===-1)return null;
+    if(o.t!==undefined&&["dyno","diag","launch","drag"].indexOf(o.t)===-1)return null;
     if(o.d!==undefined&&!/^\d{4}-\d{2}-\d{2}$/.test(o.d))return null;
     if(o.h!==undefined&&!/^[0-9a-z]{1,12}$/.test(o.h))return null;
     if(o.seed!==undefined&&(typeof o.seed!=="number"||!isFinite(o.seed)))return null;
+    if(o.et!==undefined&&(typeof o.et!=="number"||!isFinite(o.et)||o.et<0||o.et>60))return null;
+    if(o.trap!==undefined&&(typeof o.trap!=="number"||!isFinite(o.trap)||o.trap<0||o.trap>450))return null;
+    if(o.reaction!==undefined&&(typeof o.reaction!=="number"||!isFinite(o.reaction)||o.reaction<0||o.reaction>5))return null;
     return o;
   }catch(e){return null;}
 }
 
 var CH={active:null,daily:null,saved:null,hideFault:false,timedLock:false,
-        dynoTarget:0,diag:null,launch:null,lastScore:null};
+        dynoTarget:0,diag:null,launch:null,drag:null,lastScore:null};
 function chalStatus(html){$("chalStatus").innerHTML=html;}
 function snapshotState(){
   return{tune:tuneToArray(),misfireOn:S.misfireOn,misfireCyl:S.misfireCyl,
@@ -5024,6 +5250,8 @@ function restoreState(sv){
   $("thrSlider").value=Math.round(sv.sliderThrottle*100);
   S.scenario=null;S.scenarioThrottle=0;S.clutchActive=false;S.clutchEngage=0;
   S.launchPhase="";
+  S.dragRunning=false;S.dragDist=0;S.dragElapsed=0;S.dragSplits=[];
+  S.dragFinished=null;S.brakeStand=false;S.burnout=false;S.tractionFactor=1;
   if(sv.mode==="running"||sv.mode==="cranking"){
     S.mode="running";S.catchFactor=1;S.rpm=Math.max(S.rpm,P.idleRpm);
   }else{S.mode="off";S.rpm=0;S.roadKmh=0;}
@@ -5067,7 +5295,9 @@ function chalActions(buttons){
 function exitChallenge(silent){
   if(!CH.active)return;
   var sv=CH.saved;
+  if(CH.active==="drag")dragCleanup();
   CH.active=null;CH.daily=null;CH.saved=null;CH.diag=null;CH.launch=null;
+  CH.drag=null;
   CH.hideFault=false;CH.timedLock=false;
   setFaultLocked(false,false);setTuneLocked(false);
   $("diagAnswers").classList.remove("on");
@@ -5083,6 +5313,11 @@ function finishChallenge(type,score,detailHtml,meta){
   var codeObj={c:CH.daily?"daily":type,e:S.engine,s:score,h:tuneHash()};
   if(CH.daily){codeObj.d=CH.daily.date;codeObj.t=type;}
   if(type==="diag"&&CH.diag)codeObj.seed=CH.diag.fault.seed;
+  if(type==="drag"&&meta){
+    codeObj.et=Math.round((meta.et||0)*1000)/1000;
+    codeObj.trap=Math.round((meta.trap||0)*10)/10;
+    codeObj.reaction=Math.round((meta.reaction||0)*1000)/1000;
+  }
   var code=makeScoreCode(codeObj);
   CH.lastScore=code;
   $("scoreCodeOut").textContent=code;
@@ -5106,6 +5341,10 @@ function syncChallengeUI(){
   $("chalDescDyno").textContent="reach "+dc.power+" "+dc.unit+" with EGT ≤ "+
     dc.egtLimit+" °C, knock ≤ "+DYNO_KNOCK_LIMIT.toFixed(2)+", no damage";
   $("chalDescLaunch").textContent="reaction + launch + shifts to "+lc.target+" km/h";
+  var dcDrag=DRAG_CFG[S.engine],dragBest=getDragBest(S.engine);
+  $("chalDescDrag").textContent="quarter mile vs ghost · stock ET "+
+    dcDrag.refET.toFixed(2)+" s @ "+dcDrag.refTrap+" km/h"+
+    (dragBest?" · your best "+dragBest.et.toFixed(3)+" s":"");
   var daily=dailyConfig(todayUTC());
   $("chalDescDaily").textContent=daily.date+" UTC · "+
     {dyno:"Dyno King",diag:"Fault Diagnosis",launch:"Launch & Shift"}[daily.type]+
@@ -5117,11 +5356,13 @@ function syncChallengeUI(){
   bestLine("bestDyno",bestKey("dyno",S.engine));
   bestLine("bestDiag",bestKey("diag",S.engine));
   bestLine("bestLaunch",bestKey("launch",S.engine));
+  bestLine("bestDrag",bestKey("drag",S.engine));
   bestLine("bestDaily",bestKey("daily",S.engine,daily.date));
   $("chalBests").textContent="Personal bests ("+P.name+
     "): Dyno King "+(getBest(bestKey("dyno",S.engine))||"—")+
     " · Diagnosis "+(getBest(bestKey("diag",S.engine))||"—")+
     " · Launch "+(getBest(bestKey("launch",S.engine))||"—")+
+    " · Drag "+(getBest(bestKey("drag",S.engine))||"—")+
     (bestsStore.persistent?"":" · bests kept for this session only (storage unavailable)");
 }
 
@@ -5321,8 +5562,637 @@ function finishLaunch(timedOut,now){
   setLamps("green","Run complete — Arm launch to go again, or exit.");
   chalStatus("Run complete. Arm launch for another attempt, or exit to restore your previous setup.");
 }
+/* ----- Drag 402 m vs ghost (Stage 6) -----
+   Quarter mile on the live vehicle model: staging hold at launch rpm,
+   sportsman tree, reaction timed on the real clock, ET/splits/trap
+   integrated in stepSim substeps. Manual shifts only (+1, after the
+   clutch locks); shift cut, limiter, knock, damage and faults all stay
+   live, so a bad tune genuinely costs ET. The ghost is a deterministic
+   simulation of the rival build: steady WOT torque curve from the same
+   gas model + the same clutch/gear/drag/drivetrain vehicle model,
+   shifting at 96% of the limiter. Same build code = same ghost ET and
+   splits on any machine (self-tested). ET clock starts at the throttle
+   press; reaction (green → press) is separate, and the win is decided
+   on reaction + ET, like a real holeshot. */
+var DRAG_SPLITS=[
+  {d:18.288,label:"60 ft"},{d:100.584,label:"330 ft"},
+  {d:201.168,label:"1/8 mi"},{d:304.8,label:"1000 ft"},
+  {d:402.336,label:"1/4 mi"}];
+/* refET/refTrap = measured stock-ghost figures (harness-verified
+   against the live model: stock ideal-driver ETs 10.33 / 9.65 / 11.60) */
+var DRAG_CFG={
+  v12:{refET:10.31,refTrap:230},
+  h2r:{refET:9.64,refTrap:254},
+  rg500:{refET:11.60,refTrap:187}
+};
+function dragActive(){return typeof CH!=="undefined"&&CH.active==="drag";}
+function dragLampState(){
+  if(!dragActive()||!CH.drag)return{amber:0,green:false,red:false};
+  var ph=CH.drag.phase;
+  if(ph==="staging")return{amber:CH.drag.amber||0,green:false,red:false};
+  if(ph==="green"||ph==="clutch"||ph==="locked"||ph==="done")
+    return{amber:0,green:true,red:false};
+  if(ph==="foul")return{amber:0,green:false,red:true};
+  return{amber:0,green:false,red:false};
+}
+/* tire temperature → traction factor: cold tires spin, ~88 °C is the
+   sweet spot, overheated tires go greasy. Burnout is how you get there. */
+function tireTractionFactor(tempC){
+  var x=(tempC-88)/40;
+  return 0.965+0.055*Math.exp(-x*x);
+}
+function scoreDrag(reaction,et,trap,shiftRpms,limiterT,limiterRpm,cfg){
+  var reactionPts=200*clamp((0.80-reaction)/(0.80-0.12),0,1);
+  var etPts=et>0?550*clamp((cfg.refET*1.22-et)/(cfg.refET*1.22-cfg.refET*0.94),0,1):0;
+  var trapPts=100*clamp((trap-cfg.refTrap*0.82)/(cfg.refTrap*1.04-cfg.refTrap*0.82),0,1);
+  var ideal=limiterRpm*0.96,shiftPts=0;
+  if(shiftRpms.length){
+    var per=150/shiftRpms.length;
+    shiftRpms.forEach(function(r){
+      shiftPts+=per*clamp(1-Math.abs(r-ideal)/(limiterRpm*0.14),0,1);
+    });
+  }
+  var penalty=Math.min(100,90*limiterT);
+  var score=Math.round(reactionPts+etPts+trapPts+shiftPts-penalty);
+  return{score:clamp(score,0,1000),
+         parts:{reaction:Math.round(reactionPts),et:Math.round(etPts),
+                trap:Math.round(trapPts),shift:Math.round(shiftPts),
+                penalty:Math.round(penalty)},
+         idealShift:Math.round(ideal)};
+}
+/* deterministic ghost simulation (cached per engine+tune) */
+var dragGhostCache={};
+function simulateGhost(engineId,tuneArr,label,reaction){
+  var tune=(tuneArr&&tuneArr.length===8&&tuneArr.every(function(v){
+    return typeof v==="number"&&isFinite(v);}))?tuneArr.slice()
+    :[0,0,0,98,1,1,1,0];
+  var key=engineId+"|"+tune.join(",");
+  if(dragGhostCache[key]){
+    var cached=dragGhostCache[key];
+    return{engine:engineId,label:label,reaction:reaction,et:cached.et,
+           trap:cached.trap,splits:cached.splits,samples:cached.samples,
+           gear:cached.gear};
+  }
+  var curEngine=S.engine,savedTune=tuneToArray(),savedDmg=S.damage;
+  applyEngineParams(engineId);
+  resetTuneStock();tuneFromArray(tune);S.damage=0;
+  var curve=[];
+  for(var r=1000;r<=P.limiterRpm+500;r+=250){
+    var rr=Math.min(r,P.limiterRpm),prm=steadyPrm(rr,1);
+    curve.push([r,meanIndicatedTorque(prm)-frictionTorque(rr)-scTorque(rr,1)]);
+  }
+  function tq(rpm){
+    if(rpm<=curve[0][0])return curve[0][1];
+    for(var i=1;i<curve.length;i++)if(rpm<=curve[i][0]){
+      var f=(rpm-curve[i-1][0])/(curve[i][0]-curve[i-1][0]);
+      return curve[i-1][1]+f*(curve[i][1]-curve[i-1][1]);
+    }
+    return curve[curve.length-1][1];
+  }
+  var eta=P.driveEff||0.92,dt=0.002;
+  var v=0,d=0,t=0,gear=1,engage=0,cut=0,step=0;
+  var omega=P.launchRpm*2*Math.PI/60;
+  var splits=[],samples=[[0,0,0]],shiftAt=P.limiterRpm*0.96;
+  while(t<40){
+    var total=P.gears[gear].ratio*P.finalDrive;
+    var dragF=0.5*1.225*P.dragCdA*v*v+P.vehMass*9.81*P.rollC;
+    var a;
+    if(engage<1){
+      engage=Math.min(1,engage+dt/P.clutchTime);
+      var cap=P.clutchCap[0]+P.clutchCap[1]*engage;
+      var wheelRef=v/P.wheelR*total;
+      var tClutch=cap*Math.tanh((omega-wheelRef)/P.clutchSlip);
+      omega=Math.max(0,omega+(tq(omega*60/(2*Math.PI))-tClutch)/
+                     (P.inertia*TUNE.flywheel)*dt);
+      var tractive=Math.min(tClutch*total*eta/P.wheelR,
+                            P.tractionG*P.vehMass*9.81);
+      a=(tractive-dragF)/P.vehMass;
+    }else{
+      var rpm=v/P.wheelR*total*60/(2*Math.PI);
+      if(cut>0){cut-=dt;a=-dragF/P.vehMass;}
+      else if(rpm>=shiftAt&&gear<P.gears.length-1){
+        gear++;cut=P.shiftCut;a=-dragF/P.vehMass;
+      }else{
+        var jVeh=P.vehMass*P.wheelR*P.wheelR/(total*total)/eta;
+        var tNet=tq(rpm)-dragF*P.wheelR/total/eta;
+        a=tNet/(P.inertia*TUNE.flywheel+jVeh)*P.wheelR/total;
+      }
+    }
+    var nd=d+v*dt+0.5*a*dt*dt;
+    v=Math.max(0,v+a*dt);
+    DRAG_SPLITS.forEach(function(mk){
+      if(d<mk.d&&nd>=mk.d&&!splits.some(function(x){return x.d===mk.d;}))
+        splits.push({d:mk.d,t:t+dt*(mk.d-d)/Math.max(nd-d,1e-12)});
+    });
+    d=nd;t+=dt;step++;
+    if(step%25===0)samples.push([t,d,v*3.6]);
+    if(d>=402.336)break;
+  }
+  samples.push([t,d,v*3.6]);
+  var result={et:t,trap:v*3.6,splits:splits,samples:samples,gear:gear};
+  dragGhostCache[key]=result;
+  applyEngineParams(curEngine);tuneFromArray(savedTune);S.damage=savedDmg;
+  return{engine:engineId,label:label,reaction:reaction,et:result.et,
+         trap:result.trap,splits:result.splits,samples:result.samples,
+         gear:result.gear};
+}
+function ghostDistAt(ghost,t){
+  if(!ghost||t<=0)return 0;
+  var sm=ghost.samples;
+  if(t>=ghost.et)return Math.min(470,402.336+ghost.trap/3.6*(t-ghost.et));
+  for(var i=1;i<sm.length;i++)if(t<=sm[i][0]){
+    var f=(t-sm[i-1][0])/Math.max(sm[i][0]-sm[i-1][0],1e-9);
+    return sm[i-1][1]+f*(sm[i][1]-sm[i-1][1]);
+  }
+  return 402.336;
+}
+function ghostTimeAtDist(ghost,dist){
+  if(!ghost||dist<=0)return 0;
+  var sm=ghost.samples;
+  for(var i=1;i<sm.length;i++)if(dist<=sm[i][1]){
+    var f=(dist-sm[i-1][1])/Math.max(sm[i][1]-sm[i-1][1],1e-9);
+    return sm[i-1][0]+f*(sm[i][0]-sm[i-1][0]);
+  }
+  return ghost.et+(dist-402.336)/Math.max(ghost.trap/3.6,1);
+}
+/* personal drag best (full run record, for the Your Best ghost) */
+function getDragBest(engine){
+  var v=bestsStore.data["dragBest_"+engine];
+  return(v&&typeof v.et==="number"&&v.splits)?v:null;
+}
+function recordDragBest(engine,rec){
+  var cur=getDragBest(engine);
+  if(cur&&cur.et<=rec.et)return false;
+  bestsStore.data["dragBest_"+engine]=rec;
+  if(bestsStore.persistent){
+    try{window.localStorage.setItem("engineLab.bests.v1",
+      JSON.stringify(bestsStore.data));}
+    catch(e){bestsStore.persistent=false;}
+  }
+  return true;
+}
+function bestGhost(engine){
+  var b=getDragBest(engine);
+  if(!b)return null;
+  var samples=(b.samples&&b.samples.length>4)?b.samples:[[0,0,0]];
+  if(samples.length<=4)b.splits.forEach(function(sp){
+    samples.push([sp.t,sp.d,0]);});
+  return{engine:engine,label:"Your best · "+b.et.toFixed(3)+" s",
+         reaction:b.reaction,et:b.et,trap:b.trap,
+         splits:b.splits.map(function(sp){return{d:sp.d,t:sp.t};}),
+         samples:samples,gear:0};
+}
+function presetTuneArray(engine,preset){
+  var saved=tuneToArray();
+  resetTuneStock();
+  if(preset==="track")setTune(TUNE_PRESETS[engine].track);
+  var arr=tuneToArray();
+  tuneFromArray(saved);
+  return arr;
+}
+function makeGhost(preset){
+  if(preset==="track")
+    return simulateGhost(S.engine,presetTuneArray(S.engine,"track"),
+                         "Track ghost",0.170);
+  if(preset==="best")return bestGhost(S.engine);
+  return simulateGhost(S.engine,presetTuneArray(S.engine,"stock"),
+                       "Stock ghost",0.200);
+}
+function escHtml(str){
+  return String(str).replace(/[&<>"']/g,function(c){
+    return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function dragGhostInfoText(){
+  var D=CH.drag;if(!D||!D.ghost)return "";
+  var g=D.ghost;
+  var s60=g.splits.filter(function(x){return x.d===18.288;})[0];
+  var s8=g.splits.filter(function(x){return x.d===201.168;})[0];
+  return "<b>"+escHtml(g.label)+"</b> · "+ENGINES[g.engine].name+
+    " · ET "+g.et.toFixed(3)+" s @ "+Math.round(g.trap)+" km/h"+
+    " · reaction "+g.reaction.toFixed(3)+" s"+
+    (s60?" · 60 ft "+s60.t.toFixed(3):"")+
+    (s8?" · 1/8 mi "+s8.t.toFixed(3):"")+
+    "<br>Beat reaction + ET = "+(g.reaction+g.et).toFixed(3)+" s. "+
+    "Your tune, faults and damage count as they are.";
+}
+function dragLamps(amber,green,red,text){
+  $("launchLights").classList.add("on");
+  ["lamp1","lamp2","lamp3"].forEach(function(id,i){
+    var lamp=$(id);lamp.className="lamp";
+    if(red)lamp.classList.add("red");
+    else if(green)lamp.classList.add("green");
+    else if(i<amber)lamp.classList.add("amber");
+  });
+  $("lampText").textContent=text||"";
+  ["dt1","dt2","dt3"].forEach(function(id,i){
+    $(id).className="tl"+(red?" red":green?" green":i<amber?" amber":"");
+  });
+  $("dtG").className="tl"+(red?" red":green?" green":"");
+}
+var DRAG_CAMS=[
+  {name:"Chase",yaw:0.10,pitch:0.38,dist:2380,target:[380,0,-260]},
+  {name:"Side",yaw:-1.52,pitch:0.18,dist:2150,target:[380,10,-120]},
+  {name:"Engine",yaw:null,pitch:0.40,dist:null,target:null}
+];
+function applyDragCam(idx){
+  var c=DRAG_CAMS[idx%DRAG_CAMS.length];
+  if(c.name==="Engine"){
+    camGoal={yaw:P.camYaw,pitch:c.pitch,dist:P.camDist,
+             target:[0,P.camTargetY,10]};
+  }else{
+    camGoal={yaw:c.yaw,pitch:c.pitch,dist:c.dist,target:c.target.slice()};
+  }
+  if(S.cinematic)setCinematic(false);
+  return c.name;
+}
+function setDragLocks(locked){
+  setTuneLocked(locked);
+  setFaultLocked(locked,false);
+}
+function dragRefreshActions(){
+  var D=CH.drag;if(!D)return;
+  var camBtn={label:"Camera: "+DRAG_CAMS[D.camIdx%DRAG_CAMS.length].name,
+    fn:function(){
+      D.camIdx=(D.camIdx+1)%DRAG_CAMS.length;
+      applyDragCam(D.camIdx);dragRefreshActions();
+    }};
+  var exitBtn={label:"Exit challenge",warn:true,
+    fn:function(){exitChallenge();}};
+  if(D.phase==="idle"||D.phase==="done"||D.phase==="foul"){
+    chalActions([
+      {label:"Burnout",fn:startBurnout},
+      {label:D.phase==="idle"?"Arm drag":"Arm again",fn:armDrag},
+      camBtn,exitBtn]);
+  }else{
+    chalActions([
+      {label:"Shift +",fn:function(){shiftGear(1);}},
+      camBtn,exitBtn]);
+  }
+}
+function selectGhost(preset){
+  var D=CH.drag;if(!D)return;
+  if(preset==="best"&&!getDragBest(S.engine)){
+    chalStatus("No recorded drag best on the "+P.name+
+      " yet — complete a run first, then race your own ghost.");
+    return;
+  }
+  D.preset=preset;
+  D.ghost=makeGhost(preset);
+  D.ghostDist=0;
+  document.querySelectorAll("[data-ghost]").forEach(function(b){
+    b.classList.toggle("on",b.dataset.ghost===preset);
+  });
+  $("dragGhostInfo").innerHTML=dragGhostInfoText();
+  updateDragHud(performance.now(),true);
+}
+function startDragChallenge(){
+  CH.drag={phase:"idle",preset:"stock",ghost:null,ghostDist:0,
+           reaction:0,pressAt:0,greenAt:0,armAt:0,amber:0,gear:0,
+           shifts:[],limiterT:0,camIdx:0,burnoutUntil:0,lastHudAt:0,
+           savedCam:{yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist,
+                     target:cam.target.slice()}};
+  S.dragDist=0;S.dragElapsed=0;S.dragRunning=false;
+  S.dragSplits=[];S.dragFinished=null;
+  S.tireTemp=24;S.tractionFactor=tireTractionFactor(S.tireTemp);
+  S.brakeStand=false;S.burnout=false;
+  lockTimed();
+  /* give the strip the screen: close other footer groups for the
+     duration, restore their open state on exit */
+  CH.drag.savedGroups={};
+  ["grpRun","grpView","grpSound","grpTune","grpGarage","grpFeel"]
+    .forEach(function(id){
+      CH.drag.savedGroups[id]=$(id).open;$(id).open=false;
+    });
+  $("dragSetup").classList.add("on");
+  $("dragHud").classList.add("on");
+  /* split ticks on the HUD progress track (built once) */
+  var track=$("dragTrack");
+  if(!track.querySelector(".splitTick")){
+    DRAG_SPLITS.slice(0,4).forEach(function(mk){
+      var tick=document.createElement("div");
+      tick.className="splitTick";
+      tick.style.left=(mk.d/402.336*100)+"%";
+      track.appendChild(tick);
+    });
+  }
+  applyDragCam(0);
+  selectGhost("stock");
+  chalStatus("<b>Drag 402 m</b> vs the ghost (right lane). Burnout heats "+
+    "tires (best ≈88 °C), then Arm: hold throttle on green, shift near "+
+    Math.round(P.limiterRpm*0.96).toLocaleString("en-US")+
+    " rpm. Reaction 200 · ET 550 · trap 100 · shifts 150. False start "+
+    "voids; pause/slow-motion locked; tune/faults/damage count as-is.");
+  dragLamps(0,false,false,"Staged when you arm — tires "+
+    Math.round(S.tireTemp)+" °C");
+  dragRefreshActions();
+  updateDragHud(performance.now(),true);
+  setTimeout(function(){
+    var ca=$("chalActions");
+    if(ca&&ca.scrollIntoView)
+      ca.scrollIntoView({block:"nearest",inline:"nearest"});
+    var cb=document.querySelector(".chalBody");
+    if(cb)cb.scrollLeft=0;
+  },60);
+}
+function startBurnout(){
+  var D=CH.drag;
+  if(!D||(D.phase!=="idle"&&D.phase!=="done"&&D.phase!=="foul"))return;
+  initAudio();
+  if(S.scenario)endScenario();
+  D.phase="burnout";
+  D.burnoutStart=performance.now();
+  D.burnoutStartTemp=S.tireTemp;
+  D.burnoutUntil=D.burnoutStart+2500;
+  S.mode="running";S.catchFactor=1;
+  S.gear=1;S.clutchActive=true;S.clutchEngage=0.35;
+  S.brakeStand=true;S.burnout=true;S.launchSpeed=0;S.roadKmh=0;
+  S.sliderThrottle=0;$("thrSlider").value=0;
+  S.coolTemp=Math.max(S.coolTemp,88);S.oilTemp=Math.max(S.oilTemp,95);
+  setDragLocks(true);
+  syncGearUI();setStartUI();
+  $("grpChallenges").open=false;
+  dragLamps(0,false,false,"Burnout — heating tires…");
+  chalStatus("Burnout: brake stand, clutch slipping, tires heating. "+
+    "Traction peaks near 88 °C; much hotter goes greasy.");
+  dragRefreshActions();
+}
+function endBurnout(){
+  var D=CH.drag;
+  S.brakeStand=false;S.burnout=false;
+  S.clutchActive=false;S.clutchEngage=0;S.scenarioThrottle=0;
+  S.gear=0;S.rpm=Math.max(S.rpm,P.idleRpm);
+  S.tractionFactor=tireTractionFactor(S.tireTemp);
+  D.phase="idle";
+  setDragLocks(false);
+  $("grpChallenges").open=true;
+  syncGearUI();
+  dragLamps(0,false,false,"Tires "+Math.round(S.tireTemp)+
+    " °C · traction ×"+S.tractionFactor.toFixed(3));
+  chalStatus("Burnout done — tires "+Math.round(S.tireTemp)+
+    " °C, traction factor ×"+S.tractionFactor.toFixed(3)+
+    ". Arm the drag when ready (tires cool slowly).");
+  dragRefreshActions();
+}
+function armDrag(){
+  var D=CH.drag;
+  if(!D||(D.phase!=="idle"&&D.phase!=="done"&&D.phase!=="foul"))return;
+  initAudio();
+  if(!D.ghost)selectGhost(D.preset||"stock");
+  if(S.scenario)endScenario();
+  S.mode="running";S.catchFactor=1;S.gear=0;S.rpm=P.launchRpm;
+  S.sliderThrottle=0;$("thrSlider").value=0;S.holdThrottle=false;
+  S.pedalValue=0;S.keyThrottle=0;S.gamepadThrottle=0;
+  S.shiftCutTimer=0;S.blipTimer=0;
+  S.clutchActive=false;S.clutchEngage=0;S.launchSpeed=0;S.roadKmh=0;
+  S.dragDist=0;S.dragElapsed=0;S.dragRunning=false;
+  S.dragSplits=[];S.dragFinished=null;
+  S.tractionFactor=tireTractionFactor(S.tireTemp);
+  S.coolTemp=Math.max(S.coolTemp,88);S.oilTemp=Math.max(S.oilTemp,95);
+  D.phase="staging";D.shifts=[];D.limiterT=0;D.reaction=0;D.gear=0;
+  D.amber=0;D.ghostDist=0;
+  D.armAt=performance.now();
+  D.greenAt=D.armAt+1350+Math.random()*350;
+  setDragLocks(true);
+  syncGearUI();setStartUI();
+  dragLamps(0,false,false,"Staged — launch control holding "+
+    P.launchRpm.toLocaleString("en-US")+" rpm");
+  chalStatus("Staged against <b>"+escHtml(D.ghost.label)+"</b>. Watch the tree — "+
+    "throttle before green is a red-light foul.");
+  $("grpChallenges").open=false; /* strip + HUD + pedal get the screen */
+  dragRefreshActions();
+  updateDragHud(performance.now(),true);
+}
+function finishDrag(timedOut){
+  var D=CH.drag;
+  D.phase="done";
+  S.dragRunning=false;S.scenarioThrottle=0;
+  setDragLocks(false);
+  var cfg=DRAG_CFG[S.engine];
+  var et=timedOut?0:S.dragFinished.et;
+  var trap=timedOut?S.roadKmh:S.dragFinished.trap;
+  var res=scoreDrag(D.reaction,et,trap,D.shifts,D.limiterT,
+                    P.limiterRpm,cfg);
+  var ghost=D.ghost;
+  var total=D.reaction+et,ghostTotal=ghost.reaction+ghost.et;
+  var win=!timedOut&&total<ghostTotal;
+  var splitText=DRAG_SPLITS.map(function(mk){
+    var mine=S.dragSplits.filter(function(x){return x.d===mk.d;})[0];
+    var theirs=ghost.splits.filter(function(x){return x.d===mk.d;})[0];
+    return mk.label+" "+(mine?mine.t.toFixed(3):"—")+
+      (theirs?" (ghost "+theirs.t.toFixed(3)+")":"");
+  }).join(" · ");
+  var shiftText=D.shifts.length
+    ?D.shifts.map(function(r){return r.toLocaleString("en-US");}).join(", ")+" rpm"
+    :"no upshift";
+  var isBestET=false;
+  if(!timedOut){
+    isBestET=recordDragBest(S.engine,{
+      et:et,trap:trap,reaction:D.reaction,
+      splits:S.dragSplits.map(function(x){return{d:x.d,t:x.t};}),
+      samples:(D.samples||[]).map(function(x){
+        return[Math.round(x[0]*1000)/1000,Math.round(x[1]*100)/100,0];}),
+      tune:tuneHash(),date:todayUTC()});
+  }
+  var detail="<b>Drag 402 m</b> — "+
+    (timedOut?"did not finish 402.336 m":
+      "ET <b>"+et.toFixed(3)+" s</b> @ "+trap.toFixed(1)+" km/h trap")+
+    " · reaction "+D.reaction.toFixed(3)+" s · shifts "+shiftText+
+    " (ideal "+res.idealShift.toLocaleString("en-US")+") · limiter "+
+    D.limiterT.toFixed(2)+" s<br>"+splitText+"<br>"+
+    (timedOut?"<span class=\"fail\">INCOMPLETE</span>":
+      win?"<span class=\"pass\">WIN</span> vs "+escHtml(ghost.label)+" by "+
+          (ghostTotal-total).toFixed(3)+" s (holeshot included)"
+         :"<span class=\"fail\">LOSS</span> vs "+escHtml(ghost.label)+" by "+
+          (total-ghostTotal).toFixed(3)+" s")+
+    " · ghost ET "+ghost.et.toFixed(3)+" @ "+Math.round(ghost.trap)+
+    " km/h<br>reaction "+res.parts.reaction+" + ET "+res.parts.et+
+    " + trap "+res.parts.trap+" + shifts "+res.parts.shift+
+    (res.parts.penalty?" − limiter "+res.parts.penalty:"")+
+    (isBestET?" · <b>new best ET</b> on this engine":"")+
+    "<br>Tune: "+tuneSummary()+
+    (faultSummary()?" · faults: "+faultSummary():"")+
+    (S.damage>0.5?" · damage "+Math.round(S.damage)+"%":"")+
+    " · tires "+Math.round(S.tireTemp)+" °C";
+  finishChallenge("drag",res.score,detail,
+    {reaction:D.reaction,et:et,trap:trap,win:win,preset:D.preset});
+  dragLamps(0,true,false,(timedOut?"Run incomplete":
+    "ET "+et.toFixed(3)+" s @ "+Math.round(trap)+" km/h")+
+    " — Arm again or exit");
+  $("grpChallenges").open=true;
+  chalStatus("Run complete. Arm again (burnout first if the tires cooled), "+
+    "pick another ghost, or exit to restore your previous setup.");
+  dragRefreshActions();
+  updateDragHud(performance.now(),true);
+}
+function updateDragHud(now,force){
+  var D=CH.drag;if(!D)return;
+  if(!force&&now-D.lastHudAt<66)return;
+  D.lastHudAt=now;
+  var elapsed=S.dragElapsed;
+  $("dragClock").innerHTML=elapsed.toFixed(3)+"<small> ET s</small>";
+  $("dragSpeed").innerHTML=Math.round(S.roadKmh)+"<small> km/h</small>";
+  $("dragDistOut").textContent=Math.round(Math.min(S.dragDist,402.336))+
+    " / 402 m · gear "+GEARS[S.gear].name;
+  $("dragFill").style.width=clamp(S.dragDist/402.336*100,0,100)+"%";
+  $("dragGhostMark").style.left=clamp((D.ghostDist||0)/402.336*100,0,100)+"%";
+  var deltaEl=$("dragDelta");
+  if((D.phase==="clutch"||D.phase==="locked"||D.phase==="done")&&D.ghost){
+    var ghostT=ghostTimeAtDist(D.ghost,Math.min(S.dragDist,402.336));
+    var delta=(D.reaction+elapsed)-(D.ghost.reaction+ghostT);
+    deltaEl.textContent=(delta<=0?"▲ ":"▼ ")+Math.abs(delta).toFixed(3)+
+      " s vs ghost";
+    deltaEl.className="mono "+(delta<=0?"ahead":"behind");
+  }else if(D.phase==="staging"||D.phase==="green"){
+    deltaEl.textContent="ghost ET "+(D.ghost?D.ghost.et.toFixed(3):"—");
+    deltaEl.className="mono";
+  }else{
+    deltaEl.textContent="tires "+Math.round(S.tireTemp)+" °C";
+    deltaEl.className="mono";
+  }
+  var lastSplit=S.dragSplits[S.dragSplits.length-1];
+  $("dragSplitLine").textContent=lastSplit
+    ?DRAG_SPLITS.filter(function(m){return m.d===lastSplit.d;})[0].label+
+     " "+lastSplit.t.toFixed(3)+" s · next "+
+     (DRAG_SPLITS.filter(function(m){return m.d>lastSplit.d;})[0]||{label:"finish"}).label
+    :"402.336 m · 60 ft / 330 ft / 1/8 / 1000 ft / 1/4 mi";
+}
+function dragFrame(now,dtReal){
+  var D=CH.drag;if(!D)return;
+  /* tires cool toward ambient while waiting */
+  if(D.phase!=="burnout")
+    S.tireTemp+=(24-S.tireTemp)*(1-Math.exp(-dtReal/120));
+  if(D.phase==="burnout"){
+    S.scenarioThrottle=0.9;
+    /* wall-clock heating: frame dt is capped, so a slow display must
+       not shrink the burnout (26 °C/s for 2.5 s ≈ +65 °C) */
+    S.tireTemp=Math.min(140,(D.burnoutStartTemp||24)+
+      Math.min(now-(D.burnoutStart||now),2500)/1000*26);
+    if(now>=D.burnoutUntil)endBurnout();
+    updateDragHud(now);return;
+  }
+  var playerThrottle=manualDemand()>0.5;
+  if(D.phase==="staging"){
+    if(S.gear!==0){S.gear=0;syncGearUI();}
+    S.scenarioThrottle=clamp(0.12+(P.launchRpm-S.rpm)/1400,0,1);
+    var amber=clamp(1+Math.floor((now-D.armAt)/450),1,3);
+    if(amber!==D.amber){
+      D.amber=amber;
+      dragLamps(amber,false,false,"Staged — watch the tree…");
+    }
+    if(playerThrottle){
+      D.phase="foul";S.scenarioThrottle=0;setDragLocks(false);
+      $("grpChallenges").open=true;
+      dragLamps(0,false,true,"RED LIGHT — false start, run void");
+      chalStatus("<b>False start.</b> Throttle before green voids the run. "+
+        "Arm again to re-stage.");
+      dragRefreshActions();
+      updateDragHud(now,true);return;
+    }
+    if(now>=D.greenAt){
+      D.phase="green";D.greenAt=now;S.scenarioThrottle=0;
+      dragLamps(0,true,false,"GREEN — hold throttle!");
+    }
+    updateDragHud(now);return;
+  }
+  if(D.phase==="green"){
+    if(S.gear!==0){S.gear=0;syncGearUI();}
+    /* ghost leaves on its reaction time */
+    D.ghostDist=ghostDistAt(D.ghost,(now-D.greenAt)/1000-D.ghost.reaction);
+    if(playerThrottle){
+      D.reaction=(now-D.greenAt)/1000;
+      D.pressAt=now;D.phase="clutch";D.gear=1;
+      S.gear=1;S.clutchActive=true;S.clutchEngage=0;S.launchSpeed=0;
+      S.dragDist=0;S.dragElapsed=0;S.dragSplits=[];S.dragFinished=null;
+      D.samples=[[0,0]];
+      S.dragRunning=true;
+      syncGearUI();
+      dragLamps(0,true,false,"Reaction "+D.reaction.toFixed(3)+
+        " s — clutch engaging…");
+      dragRefreshActions();
+    }else if(now-D.greenAt>5000){
+      D.phase="foul";setDragLocks(false);
+      $("grpChallenges").open=true;
+      dragLamps(0,false,true,"No launch — Arm again");
+      chalStatus("No launch within 5 s of green. Arm again to re-stage.");
+      dragRefreshActions();
+    }
+    updateDragHud(now);return;
+  }
+  if(D.phase==="clutch"||D.phase==="locked"){
+    if(S.fuelCut)D.limiterT+=dtReal;
+    if(D.samples&&(!D.samples.length||
+       S.dragElapsed-D.samples[D.samples.length-1][0]>=0.05))
+      D.samples.push([S.dragElapsed,S.dragDist]);
+    D.ghostDist=ghostDistAt(D.ghost,
+      D.reaction+S.dragElapsed-D.ghost.reaction);
+    if(D.phase==="clutch"){
+      S.clutchEngage=clamp(S.clutchEngage+dtReal/P.clutchTime,0,1);
+      if(S.gear!==1){S.gear=1;syncGearUI();}
+      if(S.clutchEngage>=1){
+        D.phase="locked";S.clutchActive=false;
+        S.rpm=S.launchSpeed/P.wheelR*GEARS[1].ratio*P.finalDrive*60/(2*Math.PI);
+        dragLamps(0,true,false,"Clutch out — shift near "+
+          Math.round(P.limiterRpm*0.96).toLocaleString("en-US")+" rpm");
+      }
+    }else if(S.gear!==D.gear){
+      if(S.gear===D.gear+1&&S.gear<GEARS.length){
+        D.shifts.push(S.lastShiftRpm||Math.round(S.rpm));
+        D.gear=S.gear;
+        dragLamps(0,true,false,"Shifted at "+
+          D.shifts[D.shifts.length-1].toLocaleString("en-US")+
+          " rpm — gear "+GEARS[D.gear].name);
+      }else{S.gear=D.gear;syncGearUI();}
+    }
+    if(S.dragFinished){finishDrag(false);return;}
+    if(S.dragElapsed>35){finishDrag(true);return;}
+    updateDragHud(now);return;
+  }
+  updateDragHud(now);
+}
+function dragCleanup(){
+  var D=CH.drag;
+  $("dragHud").classList.remove("on");
+  $("dragSetup").classList.remove("on");
+  S.dragRunning=false;S.brakeStand=false;S.burnout=false;
+  S.tractionFactor=1;S.tireTemp=24;
+  if(D&&D.savedGroups)for(var gid in D.savedGroups)
+    $(gid).open=D.savedGroups[gid];
+  if(D&&D.savedCam){
+    cam.yaw=D.savedCam.yaw;cam.pitch=D.savedCam.pitch;
+    cam.dist=D.savedCam.dist;cam.target=D.savedCam.target.slice();
+    camGoal=null;
+  }
+}
+$("dragShiftBtn").addEventListener("click",function(){shiftGear(1);});
+document.querySelectorAll("[data-ghost]").forEach(function(b){
+  b.addEventListener("click",function(){selectGhost(b.dataset.ghost);});
+});
+$("ghostCodeBtn").addEventListener("click",function(){
+  var D=CH.drag;if(!D)return;
+  var data=parseBuildCode($("ghostCodeIn").value);
+  if(!data||!data.t||data.t.length!==8){
+    chalStatus("That build code does not verify as a ghost — paste a "+
+      "build code from the Garage (it carries the tune).");
+    return;
+  }
+  D.preset="friend";
+  /* label is built only from validated fields: strings inside a pasted
+     build code are untrusted and must never reach innerHTML */
+  D.ghost=simulateGhost(data.e,data.t,"Friend build",0.190);
+  D.ghostDist=0;
+  document.querySelectorAll("[data-ghost]").forEach(function(b){
+    b.classList.remove("on");
+  });
+  $("dragGhostInfo").innerHTML=dragGhostInfoText();
+  chalStatus("Ghost loaded from build code: <b>"+ENGINES[data.e].name+
+    "</b>, simulated deterministically from its tune. Arm when ready.");
+  updateDragHud(performance.now(),true);
+});
+
 function challengeFrame(now,dtReal){
   if(!CH.active)return;
+  if(CH.active==="drag"){dragFrame(now,dtReal);return;}
   if(CH.active==="diag"&&CH.diag&&!CH.diag.answered){
     if(S.rpm>CH.diag.peakRpm)CH.diag.peakRpm=S.rpm;
     if(S.throttle>CH.diag.peakThrottle)CH.diag.peakThrottle=S.throttle;
@@ -5403,6 +6273,7 @@ function startChallenge(type,dailyCfg){
   if(type==="dyno")startDynoChallenge();
   else if(type==="diag")startDiagChallenge();
   else if(type==="launch")startLaunchChallenge();
+  else if(type==="drag")startDragChallenge();
   syncChallengeUI();
 }
 document.querySelectorAll("[data-chal]").forEach(function(b){
@@ -5441,10 +6312,12 @@ $("scoreVerifyBtn").addEventListener("click",function(){
     chalStatus("That score code does not verify — check for typos or edits.");
     return;
   }
-  var names={dyno:"Dyno King",diag:"Fault Diagnosis",launch:"Launch & Shift",daily:"Daily Challenge"};
+  var names={dyno:"Dyno King",diag:"Fault Diagnosis",launch:"Launch & Shift",drag:"Drag 402 m",daily:"Daily Challenge"};
   chalStatus("Verified score code: <b>"+(names[o.c]||o.c)+"</b>"+
     (o.t?" ("+(names[o.t]||o.t)+")":"")+" · "+
     ENGINES[o.e].name+" · score <b>"+o.s+"</b> / 1000"+
+    (o.et?" · ET "+o.et.toFixed(3)+" s @ "+Math.round(o.trap||0)+
+      " km/h · reaction "+(o.reaction||0).toFixed(3)+" s":"")+
     (o.d?" · "+o.d:"")+" · tune #"+(o.h||"—"));
 });
 syncChallengeUI();
@@ -5485,6 +6358,10 @@ var ACH_DEFS=[
  {id:"tune_rg110",name:"On The Pipe",desc:"Tune the RG500 to 110 hp with knock ≤ 0.10"},
  {id:"band_rg",name:"Powerband Surfer",desc:"Hold the RG500 at 8,200–10,200 rpm, full throttle, 5 s"},
  {id:"daily_first",name:"Daily Driver",desc:"Complete a Daily Challenge"},
+ {id:"drag_first",name:"Quarter Mile",desc:"Complete a Drag 402 m run"},
+ {id:"drag_stock",name:"Ghost Hunter",desc:"Beat the Stock ghost (reaction + ET)"},
+ {id:"drag_track",name:"Track Ghost Down",desc:"Beat the Track ghost (reaction + ET)"},
+ {id:"drag_holeshot",name:"Holeshot",desc:"Win a drag with a reaction under 0.150 s"},
  {id:"collector",name:"Collector",desc:"Unlock 8 achievements"}
 ];
 /* Pure check: which achievement ids does this context satisfy?
@@ -5508,6 +6385,12 @@ function achievementCheck(ctx){
     give("launch_reaction",ev.reaction>0&&ev.reaction<0.20);
   }
   if(ev.daily)give("daily_first",true);
+  if(ev.type==="drag"&&ev.et>0){
+    give("drag_first",true);
+    if(ev.win&&ev.preset==="stock")give("drag_stock",true);
+    if(ev.win&&ev.preset==="track")give("drag_track",true);
+    if(ev.win&&ev.reaction>0&&ev.reaction<0.150)give("drag_holeshot",true);
+  }
   if(ctx.tunePeak){
     if(ctx.tunePeak.engine==="v12")
       give("tune_850",ctx.tunePeak.p>=850&&ctx.tunePeak.knock<=0.10);
@@ -5550,7 +6433,8 @@ function onChallengeFinished(type,score,meta){
   }
   unlockAchievements({event:{type:type,engine:S.engine,score:score,
     pass:!!meta.pass,correct:!!meta.correct,seconds:meta.seconds||999,
-    reaction:meta.reaction||0,daily:!!(typeof CH!=="undefined"&&CH.daily)}});
+    reaction:meta.reaction||0,et:meta.et||0,win:!!meta.win,
+    preset:meta.preset||"",daily:!!(typeof CH!=="undefined"&&CH.daily)}});
 }
 /* tune achievements are evaluated from the same steady sweep the
    Dyno King gate uses, whenever the Tune readout recomputes */
@@ -5567,8 +6451,12 @@ function syncGarageUI(){
   var bestsEl=$("garageBests");if(!bestsEl)return;
   var rows=["v12","h2r","rg500"].map(function(id){
     function b(t){var v=getBest(bestKey(t,id));return v||"—";}
+    var db=getDragBest(id);
     return "<b>"+ENGINES[id].name+"</b> · Dyno King "+b("dyno")+
-      " · Diagnosis "+b("diag")+" · Launch "+b("launch");
+      " · Diagnosis "+b("diag")+" · Launch "+b("launch")+
+      " · Drag "+b("drag")+
+      (db?" · best ET "+db.et.toFixed(3)+" s @ "+Math.round(db.trap)+
+          " km/h (reaction "+db.reaction.toFixed(3)+" s)":"");
   });
   var unlocked=Object.keys(achStore.data.unlocked).length;
   bestsEl.innerHTML=rows.join("<br>")+
@@ -5593,7 +6481,12 @@ function buildCardData(){
     peakP:Math.round(peaks.p*P.unitConv),peakPrpm:peaks.prpm,unit:P.powerUnit,
     bests:{dyno:getBest(bestKey("dyno",P.id)),
            diag:getBest(bestKey("diag",P.id)),
-           launch:getBest(bestKey("launch",P.id))},
+           launch:getBest(bestKey("launch",P.id)),
+           drag:getBest(bestKey("drag",P.id))},
+    dragBest:(function(){var db=getDragBest(P.id);
+      return db?{et:Math.round(db.et*1000)/1000,
+                 trap:Math.round(db.trap*10)/10,
+                 reaction:Math.round(db.reaction*1000)/1000}:null;})(),
     ach:Object.keys(achStore.data.unlocked).length};
 }
 function makeBuildCode(d){
@@ -5612,11 +6505,16 @@ function parseBuildCode(code){
   }catch(e){return null;}
 }
 function buildCardText(d){
+  var b=d.bests||{},db=d.dragBest;
   return ENGINES[d.e].name+" · "+(d.tune||"stock tune")+" · "+
     d.peakT+" Nm @ "+Number(d.peakTrpm).toLocaleString("en-US")+" · "+
     d.peakP+" "+d.unit+" @ "+Number(d.peakPrpm).toLocaleString("en-US")+
-    " · bests dyno "+(d.bests.dyno||"—")+" / diag "+(d.bests.diag||"—")+
-    " / launch "+(d.bests.launch||"—")+" · achievements "+(d.ach||0)+"/"+ACH_DEFS.length;
+    " · bests dyno "+(b.dyno||"—")+" / diag "+(b.diag||"—")+
+    " / launch "+(b.launch||"—")+" / drag "+(b.drag||"—")+
+    (db&&typeof db.et==="number"&&isFinite(db.et)?
+      " · best ET "+db.et.toFixed(3)+" s @ "+
+      Math.round(db.trap||0)+" km/h":"")+
+    " · achievements "+(d.ach||0)+"/"+ACH_DEFS.length;
 }
 $("buildCodeBtn").addEventListener("click",function(){
   if(typeof CH!=="undefined"&&CH.hideFault){
@@ -5659,6 +6557,8 @@ $("buildCardBtn").addEventListener("click",function(){
   g.fillStyle="#8b95a1";g.font="500 23px 'Segoe UI',Arial";
   g.fillText((d.tune||"stock tune")+" · bests dyno "+(d.bests.dyno||"—")+
     " / diag "+(d.bests.diag||"—")+" / launch "+(d.bests.launch||"—")+
+    " / drag "+(d.bests.drag||"—")+
+    (d.dragBest?" · ET "+d.dragBest.et.toFixed(3)+" s":"")+
     " · achievements "+d.ach+"/"+ACH_DEFS.length,28,out.height-24);
   var a=document.createElement("a");
   a.href=out.toDataURL("image/png");
@@ -5977,7 +6877,7 @@ function switchEngine(id){
   /* tune disclosure appended in modelNote assignment below */
   $("engineSub").textContent=P.sub;
   $("specLine").innerHTML=P.spec;
-  $("modelNote").innerHTML=P.modelNote+TUNE_NOTE+PIPE_NOTE+FEEL_NOTE+(P.twoStroke?RG_TUNE_NOTE:"");
+  $("modelNote").innerHTML=P.modelNote+TUNE_NOTE+PIPE_NOTE+FEEL_NOTE+DRAG_NOTE+(P.twoStroke?RG_TUNE_NOTE:"");
   $("gl").setAttribute("aria-label",P.layout==="square"
     ?"Interactive 3D cutaway of a square-four two-stroke motorcycle engine with four expansion chambers"
     :P.layout==="inline"
@@ -6857,6 +7757,64 @@ function selfTests(){
       rms(wfH).toFixed(3)+" → "+rms(wfM).toFixed(3)+" (gap in the pipe, not just the mix)");
     tuneFromArray(savedTune5);S.damage=savedDmg5;S.selected=savedSel;
   })();
+  /* Stage 6 invariants: drag ghost determinism + ET class per engine,
+     track ghost faster than stock, build-code ghost round trip,
+     drag scoring order, tire factor shape, drag achievements. */
+  (function dragTests(){
+    var ranges={v12:[10.0,10.7,215,245],h2r:[9.3,10.0,240,270],
+                rg500:[11.2,12.1,175,200]};
+    ["v12","h2r","rg500"].forEach(function(id){
+      var g1=simulateGhost(id,presetTuneArray(id,"stock"),"Stock ghost",0.2);
+      var g2=simulateGhost(id,presetTuneArray(id,"stock"),"Stock ghost",0.2);
+      var gt=simulateGhost(id,presetTuneArray(id,"track"),"Track ghost",0.17);
+      var rg=ranges[id];
+      var splitOk=g1.splits.length===5&&
+        g1.splits.every(function(sp,i){return sp.d===DRAG_SPLITS[i].d&&
+          (i===0||sp.t>g1.splits[i-1].t);});
+      var ok=g1.et===g2.et&&g1.trap===g2.trap&&splitOk&&
+        g1.et>rg[0]&&g1.et<rg[1]&&g1.trap>rg[2]&&g1.trap<rg[3]&&
+        gt.et<g1.et;
+      lines.push((ok?"✓":"✗ FAILED")+" drag ghost "+id+": stock ET "+
+        g1.et.toFixed(3)+" s @ "+g1.trap.toFixed(1)+" km/h · 60 ft "+
+        g1.splits[0].t.toFixed(3)+" · 1/8 "+g1.splits[2].t.toFixed(3)+
+        " · track ET "+gt.et.toFixed(3)+" (faster) · repeat identical");
+    });
+    /* friend build-code ghost: same code, same ghost */
+    var friendTune=presetTuneArray("v12","track");
+    var friendCode=makeBuildCode({e:"v12",t:friendTune,tune:"track tune",
+      peakT:728,peakTrpm:6750,peakP:819,peakPrpm:8500,unit:"CV",
+      bests:{},ach:0});
+    var friendBack=parseBuildCode(friendCode);
+    var fg1=friendBack?simulateGhost(friendBack.e,friendBack.t,"Friend",0.19):null;
+    var fg2=simulateGhost("v12",friendTune,"Friend",0.19);
+    var friendOk=!!fg1&&fg1.et===fg2.et&&fg1.splits.length===5;
+    lines.push((friendOk?"✓":"✗ FAILED")+" build-code ghost: code round-trips, "+
+      "ghost ET "+(fg1?fg1.et.toFixed(3):"—")+" s identical from code or tune");
+    var cfg=DRAG_CFG.v12;
+    var ideal=scoreDrag(0.15,cfg.refET,cfg.refTrap,[8160,8160,8160,8160],0,8500,cfg);
+    var slow=scoreDrag(0.45,cfg.refET+0.6,cfg.refTrap-18,[7000,7000],0.4,8500,cfg);
+    var again=scoreDrag(0.15,cfg.refET,cfg.refTrap,[8160,8160,8160,8160],0,8500,cfg);
+    var tireOk=tireTractionFactor(88)>tireTractionFactor(24)&&
+      tireTractionFactor(88)>tireTractionFactor(135)&&
+      Math.abs(tireTractionFactor(88)-1.02)<0.001;
+    var achDrag=achievementCheck({unlocked:{},counters:{},
+      event:{type:"drag",engine:"v12",et:10.2,win:true,preset:"track",
+             reaction:0.14,score:900}});
+    var achOk=achDrag.indexOf("drag_first")!==-1&&
+      achDrag.indexOf("drag_track")!==-1&&
+      achDrag.indexOf("drag_holeshot")!==-1&&
+      achDrag.indexOf("drag_stock")===-1;
+    lines.push((ideal.score===again.score&&ideal.score>slow.score&&tireOk&&achOk
+      ?"✓":"✗ FAILED")+" drag scoring: ideal "+ideal.score+" > slow/late "+
+      slow.score+" (deterministic) · tire factor cold "+
+      tireTractionFactor(24).toFixed(3)+" / 88 °C "+
+      tireTractionFactor(88).toFixed(3)+" / greasy "+
+      tireTractionFactor(135).toFixed(3)+" · drag achievements trigger");
+    var codeBack=parseScoreCode(makeScoreCode({c:"drag",e:"rg500",s:812,
+      h:"x1",et:11.6,trap:187.3,reaction:0.18}));
+    lines.push((codeBack&&codeBack.c==="drag"&&codeBack.et===11.6
+      ?"✓":"✗ FAILED")+" drag score code: ET/trap/reaction round-trip and verify");
+  })();
   applyEngineParams(current);
   $("selfTest").innerHTML=lines.join("<br>");
   if(window.console)console.info("[Engine Lab self-test]\n"+lines.join("\n"));
@@ -6892,6 +7850,8 @@ function frame(now){
     cam.yaw+=(camGoal.yaw-cam.yaw)*0.08;
     cam.pitch+=(camGoal.pitch-cam.pitch)*0.08;
     cam.dist+=(camGoal.dist-cam.dist)*0.08;
+    if(camGoal.target)for(var cti=0;cti<3;cti++)
+      cam.target[cti]+=(camGoal.target[cti]-cam.target[cti])*0.08;
     if(Math.abs(camGoal.yaw-cam.yaw)<0.002)camGoal=null;
   }
   if(gl)renderGL();else render2D();
@@ -6942,7 +7902,7 @@ if(!glOk)gl=null;
 if(window.innerWidth>900){
   ["grpRun","grpView","grpSound"].forEach(function(id){$(id).open=true;});
 }
-$("modelNote").innerHTML=P.modelNote+TUNE_NOTE+PIPE_NOTE+FEEL_NOTE;
+$("modelNote").innerHTML=P.modelNote+TUNE_NOTE+PIPE_NOTE+FEEL_NOTE+DRAG_NOTE;
 syncTuneUI();
 if(typeof syncGarageUI==="function")syncGarageUI();
 applySetupFromHash();

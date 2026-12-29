@@ -95,6 +95,10 @@ sound is driven by the same simulation state, for both engines:
   with ECU timing pull and accumulating damage until you repair it. Stock
   tune reproduces the factory calibration exactly; presets (Stock, Stage 1,
   Track) and a live dyno readout against stock show what your build gains.
+- **Drag** — a full 402 m quarter mile against a deterministic ghost
+  (stock, track, your best run, or a friend's build code simulated from
+  its tune): burnout, christmas tree, reaction time, splits and trap
+  speed. Stock model ETs: V12 10.33 s, H2R 9.65 s, RG500 11.60 s.
 - **Challenges** — Dyno King (hit 800 CV / 360 hp inside knock, exhaust
   temperature and damage gates), Fault Diagnosis (a hidden fault you find
   by ear, chart and firing ring while the Fault Lab is locked away), Launch
