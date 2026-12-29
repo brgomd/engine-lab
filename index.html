@@ -161,6 +161,32 @@
   details.ctlGroup[open] summary::after{content:"–"}
   details.ctlGroup .ctlBody{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 8px 8px}
   #listenSeg button{min-width:44px;padding:0 7px;font-size:11.5px}
+  /* Tune Lab */
+  #knockBadge,#damageBadge{display:none;border-radius:3px;padding:4px 8px;font-size:11px;
+    font-weight:700;letter-spacing:.05em;white-space:nowrap}
+  #knockBadge{background:#3a2a10;border:1px solid #a8741c;color:#ffd98a}
+  #knockBadge.severe{background:#3a1712;border-color:#b03a30;color:#ffb09a}
+  #damageBadge{background:#2a1210;border:1px solid #7a2d2d;color:#f0a8a0}
+  #knockBadge.on,#damageBadge.on{display:block}
+  #statusRow{flex-wrap:wrap}
+  #grpTune[open]{flex:1 1 100%;min-width:0}
+  .tuneBody{flex-direction:column;align-items:stretch!important;min-width:0;width:100%}
+  #grpTune .tuneBody{max-height:52dvh;overflow-y:auto}
+  .tunePresets{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .tunePresets .togBtn.on{background:#33270f;border-color:#8a6a24;color:#f2c66d}
+  #tuneGrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 22px;margin-top:6px}
+  .tuneRow{display:flex;align-items:center;gap:8px;font-size:12px;color:#aeb8c2;min-width:0}
+  .tuneRow label{flex:0 0 128px;color:#8b95a1;line-height:1.25}
+  .tuneRow label small{display:block;color:#5f6a76;font-size:10px}
+  .tuneRow input[type=range]{flex:1;width:auto;height:32px;min-width:56px}
+  .tuneRow output{flex:0 0 94px;text-align:right;color:#e8edf1;font-size:12px;white-space:nowrap}
+  #tuneReadout{font-size:11.5px;color:#9fb0bf;line-height:1.55;margin-top:7px;overflow-wrap:anywhere}
+  #tuneReadout b{color:#f2c66d}
+  #damageBarWrap{height:7px;background:#1a1f24;border:1px solid #2a323b;border-radius:3px;
+    overflow:hidden;margin-top:5px;display:none}
+  #damageBar{height:100%;width:0;background:linear-gradient(90deg,#c99a2e,#b03a30)}
+  @media (max-width:820px){#tuneGrid{grid-template-columns:1fr}
+    .tuneBody{min-width:0}.tuneRow label{flex-basis:112px}}
 
   @media (max-width:820px){
     body{grid-template-columns:1fr;grid-template-rows:42px minmax(180px,1fr) minmax(0,36dvh) auto;
@@ -240,6 +266,8 @@
     <div id="statusRow">
       <span id="phaseChip"><span id="phaseDot"></span><span id="phaseText">Cyl 1 · Power</span></span>
       <span id="fuelCutBadge">FUEL CUT</span>
+      <span id="knockBadge"></span>
+      <span id="damageBadge"></span>
       <span id="faultBadge"></span>
     </div>
   </div>
@@ -352,6 +380,18 @@
   <div class="grp"><span class="keep">Throttle</span>
     <input type="range" id="thrSlider" min="0" max="100" value="0" aria-label="Throttle slider">
   </div>
+  <details class="ctlGroup" id="grpTune"><summary>Tune Lab</summary><div class="ctlBody tuneBody">
+    <div class="tunePresets" role="group" aria-label="Tune presets">
+      <button class="togBtn" data-tune-preset="stock">Stock</button>
+      <button class="togBtn" data-tune-preset="stage1">Stage 1</button>
+      <button class="togBtn" data-tune-preset="track">Track</button>
+      <button class="togBtn" id="repairBtn" title="Repair accumulated knock / over-temperature damage">Repair engine</button>
+      <span style="color:#6d7784;font-size:11px">live while running · every knob acts on the gas model</span>
+    </div>
+    <div id="tuneGrid"></div>
+    <div id="tuneReadout" class="mono"></div>
+    <div id="damageBarWrap"><div id="damageBar"></div></div>
+  </div></details>
   <details class="ctlGroup" id="grpRun"><summary>Run</summary><div class="ctlBody">
     <div class="seg" id="speedSeg" role="group" aria-label="Simulation speed">
       <button data-speed="1" class="on">1×</button>
@@ -478,6 +518,125 @@ h2r:{
     "25.7 m/s — higher than the V12 at its limiter (21.6 m/s) despite the short stroke."
 }};
 var P=null,CYL=[],fireAngleOf={},pinPhase=[],GEARS=[];
+/* ---------------- Tune Lab state ----------------
+   ONE shared tune object: steadyPrm, the live gas update, chart sweeps,
+   audio and visuals all read TUNE (also exposed as S.tune so later
+   challenge stages read the same object — no parallel copies).
+   Stock values are exact identities in every formula below, so the
+   published calibration cannot drift at the default tune. Lumped
+   models, disclosed in the Model panel: knock margin from required
+   octane, header scavenging as a shifted resonance factor, damage as
+   accumulated knock/over-temperature wear.                        */
+var STOCK_TUNE={cam:0,comp:0,spark:0,octane:98,header:1,flywheel:1,pulley:1,intercooler:0};
+var TUNE={cam:0,comp:0,spark:0,octane:98,header:1,flywheel:1,pulley:1,intercooler:0};
+var TUNE_RANGES={cam:[-12,12],comp:[-1,1.5],spark:[-8,10],octane:[91,102],
+                 header:[0.8,1.25],flywheel:[0.6,1.4],pulley:[0.85,1.18],intercooler:[0,1]};
+var TUNE_PRESETS={
+  v12:{stock:{},stage1:{cam:2,comp:0.4,spark:3,octane:98,header:0.97,flywheel:0.9},
+       track:{cam:-6,comp:0.9,spark:6,octane:102,header:0.88,flywheel:0.7}},
+  h2r:{stock:{},stage1:{cam:2,comp:0.2,spark:2,octane:98,header:1,flywheel:0.9,pulley:1.04,intercooler:0.3},
+       track:{cam:-4,comp:0.4,spark:4,octane:102,header:0.92,flywheel:0.8,pulley:1.1,intercooler:0.6}}
+};
+function setTune(partial){
+  if(!partial)return TUNE;
+  for(var k in TUNE_RANGES){
+    if(typeof partial[k]==="number"&&isFinite(partial[k]))
+      TUNE[k]=clamp(partial[k],TUNE_RANGES[k][0],TUNE_RANGES[k][1]);
+  }
+  return TUNE;
+}
+function resetTuneStock(){return setTune(STOCK_TUNE);}
+function tuneKey(){
+  return [TUNE.cam,TUNE.comp,TUNE.spark,TUNE.octane,TUNE.header,
+          TUNE.flywheel,TUNE.pulley,TUNE.intercooler].join(",");
+}
+function tuneToArray(){
+  return [TUNE.cam,TUNE.comp,TUNE.spark,TUNE.octane,TUNE.header,
+          TUNE.flywheel,TUNE.pulley,TUNE.intercooler];
+}
+function tuneFromArray(a){
+  if(!a||a.length!==8)return false;
+  var keys=["cam","comp","spark","octane","header","flywheel","pulley","intercooler"],o={};
+  for(var i=0;i<8;i++){if(typeof a[i]!=="number"||!isFinite(a[i]))return false;o[keys[i]]=a[i];}
+  setTune(o);return true; /* ranges validated/clamped in setTune */
+}
+function tuneSummary(){
+  var f=[];
+  if(TUNE.cam)f.push("cam "+(TUNE.cam>0?"+":"")+TUNE.cam+"°");
+  if(TUNE.comp)f.push("CR "+(P.compression+TUNE.comp).toFixed(1));
+  if(TUNE.spark)f.push("spark "+(TUNE.spark>0?"+":"")+TUNE.spark+"°");
+  if(TUNE.octane!==98)f.push(TUNE.octane+" RON");
+  if(TUNE.header!==1)f.push("header ×"+TUNE.header.toFixed(2));
+  if(TUNE.flywheel!==1)f.push("flywheel ×"+TUNE.flywheel.toFixed(2));
+  if(P.supercharged&&TUNE.pulley!==1)f.push("pulley ×"+TUNE.pulley.toFixed(2));
+  if(P.supercharged&&TUNE.intercooler>0)f.push("intercooler "+Math.round(TUNE.intercooler*100)+"%");
+  return f.length?f.join(" · "):"stock tune";
+}
+/* Effective compression: tune offset minus damage wear (ring/land
+   damage bleeds compression until repaired). */
+function effectiveCR(){
+  var dmg=(typeof S!=="undefined"&&S)?S.damage:0;
+  return Math.max(5,P.compression+TUNE.comp-0.8*dmg/100);
+}
+function idleStability(){
+  var dmg=(typeof S!=="undefined"&&S)?S.damage:0;
+  var v=100-Math.abs(TUNE.cam)*2.4-Math.max(0,TUNE.comp)*4
+        -Math.max(0,1-TUNE.flywheel)*18-dmg*0.25;
+  if(typeof S!=="undefined"&&S){
+    if(S.misfireOn)v-=18;
+    v-=S.intakeLeak*20;
+  }
+  return clamp(v,5,100);
+}
+/* Knock margin as required octane (lumped): compression, spark and
+   boost above stock raise it; a cooler charge (intercooler) lowers it.
+   Stock tune at WOT requires ≈95 RON, so stock fuel (98) never knocks
+   and 91 RON knocks even stock — as the real engines would. */
+function knockRequiredOctane(rpm,sparkOffset){
+  var req=95+TUNE.comp*4.5+sparkOffset*0.5+Math.max(0,TUNE.cam)*0.06;
+  if(P.supercharged){
+    req+=Math.max(0,boostPR(rpm)-stockBoostPR(rpm))*12;
+    req+=(chargeTempK(rpm)-stockChargeTempK(rpm))*0.05;
+  }
+  return req;
+}
+function knockAt(rpm,pInt,sparkOffset){
+  var req=knockRequiredOctane(rpm,sparkOffset);
+  var loadF=clamp((pInt/P.pAtm-0.5)/0.5,0,1);       /* knock needs load */
+  var rpmF=1.12-0.40*clamp(rpm/P.limiterRpm,0,1);   /* worse low/mid rpm */
+  var inten=clamp((req-TUNE.octane)/8,0,1.6)*loadF*rpmF;
+  return{intensity:inten,required:req};
+}
+/* Steady knock + ECU timing pull equilibrium (the ECU pulls spark
+   until knock subsides or the pull cap is reached). */
+function steadyKnock(rpm,pInt,sparkOffset){
+  var pull=0,k=knockAt(rpm,pInt,sparkOffset);
+  for(var i=0;i<3;i++){
+    pull=clamp(k.intensity*10,0,12);
+    k=knockAt(rpm,pInt,sparkOffset-pull);
+  }
+  return{intensity:k.intensity,required:k.required,pull:pull};
+}
+function knockDpFactor(intensity){
+  return 1-0.12*clamp((intensity-0.5)/0.8,0,1); /* severe knock costs torque */
+}
+/* Steady exhaust-temperature estimate mirroring the live lag target,
+   for dyno readout and tests. Stock tune = previous formula. */
+var TUNE_NOTE=" <b>Tune Lab</b> (lumped models, stock = identity): cam timing shifts "+
+  "valve events, the volumetric-efficiency peak and dynamic compression; compression "+
+  "ratio scales motored pressure and Otto efficiency; header length shifts a scavenging "+
+  "resonance (full 1-D pipe waves come later); flywheel scales rotating inertia. Knock is a "+
+  "required-octane margin (compression + spark + boost above stock + charge temperature vs "+
+  "fuel RON, load- and rpm-weighted): the ECU pulls spark against it, severe knock costs "+
+  "torque, raises exhaust temperature and accumulates damage that bleeds compression and "+
+  "power until repaired. Pulley ratio spins the supercharger faster (boost, charge heat and "+
+  "drive power follow); intercooler effectiveness removes compressor temperature rise.";
+function egtSteady(rpm,throttle,dpMax,knock){
+  var loadF=clamp(dpMax/P.dpRef,0,1);
+  return 320+560*loadF*Math.pow(clamp(rpm/P.limiterRpm,0,1),0.45)+90*throttle
+    -TUNE.spark*6-TUNE.comp*18-(TUNE.header-1)*40+(knock||0)*70
+    -(P.supercharged?TUNE.intercooler*25:0);
+}
 function applyEngineParams(id){
   P=ENGINES[id];
   P.r=P.stroke/2;
@@ -590,12 +749,24 @@ function pressureAt(beta,prm,cylNum){
     ? prm.pInt*tableAt(tabComp,alpha)
     : prm.pInt*CR_POW_130*tableAt(tabExp,alpha);
   var dp=(prm.misfireCyl&&cylNum===prm.misfireCyl)?0:prm.dpMax;
-  return pMot+dp*wiebe(delta,prm.spark,prm.burnDur)*tableAt(tabHeat,alpha);
+  /* tuned/damaged compression scales motored pressure and the heat-
+     release pressure shape; both factors are exactly 1 at stock CR */
+  return pMot*(prm.crF||1)+dp*wiebe(delta,prm.spark,prm.burnDur)*
+         tableAt(tabHeat,alpha)*(prm.heatF||1);
 }
 function exhaustOpenPressure(prm,cylNum){
   var pMot=prm.pInt*CR_POW_130*tableAt(tabExp,180);
   var dp=(prm.misfireCyl&&cylNum===prm.misfireCyl)?0:prm.dpMax;
-  return pMot+dp*wiebe(180,prm.spark,prm.burnDur)*tableAt(tabHeat,180);
+  return pMot*(prm.crF||1)+dp*wiebe(180,prm.spark,prm.burnDur)*
+         tableAt(tabHeat,180)*(prm.heatF||1);
+}
+/* Attach compression factors for the current tune/damage to a prm. */
+function addTunePrm(prm){
+  var ratio=effectiveCR()/P.compression;
+  prm.crF=Math.pow(ratio,1.30);
+  prm.heatF=1; /* heat-release amplitude already carries Otto efficiency
+                  in combustionDpMax; scaling it again double-counts CR */
+  return prm;
 }
 /* Fill both blowdown pressures: fired (healthy cylinders) and motored
    (the misfire cylinder). cylNum 0 never matches a real cylinder. */
@@ -622,10 +793,22 @@ function meanIndicatedTorque(prm){
 }
 function volumetricEff(rpm){
   /* Tuned-intake shape: peak trapping near the published torque peak,
-     with a gentler high-rpm fall-off than v1. Calibration, not factory data. */
-  var d=(rpm-P.vePeakRpm)/P.veWidth;
-  return P.veBase+P.veAmp*Math.exp(-d*d)
+     with a gentler high-rpm fall-off than v1. Calibration, not factory data.
+     Tune Lab: cam advance moves the trapping peak to lower rpm (retard
+     to higher); header length moves the exhaust-scavenging resonance
+     (longer primary = tuned lower). The scavenging term is a difference
+     of two resonances, so it is exactly zero at stock header length. */
+  var peak=P.vePeakRpm-TUNE.cam*(P.limiterRpm/8500)*55;
+  var d=(rpm-peak)/P.veWidth;
+  var ve=P.veBase+P.veAmp*Math.exp(-d*d)
     -(P.veDrop||0.035)*smoothstep(P.limiterRpm*(P.veDropStart||0.93),P.limiterRpm*1.05,rpm);
+  if(TUNE.header!==1){
+    var w=P.veWidth*0.62;
+    var gNew=Math.exp(-Math.pow((rpm-P.vePeakRpm/TUNE.header)/w,2));
+    var gStock=Math.exp(-Math.pow((rpm-P.vePeakRpm)/w,2));
+    ve*=1+0.05*(gNew-gStock);
+  }
+  return ve;
 }
 function frictionTorque(rpm,coldFactor){ /* fmep model → Nm */
   var fmepBar=P.fric[0]+P.fric[1]*rpm+P.fric[2]*rpm*rpm;
@@ -636,8 +819,10 @@ function coldFrictionFactor(){
   return 1+clamp((95-S.oilTemp)/95,0,1)*0.55;
 }
 function idleTargetRpm(){
-  /* ECU fast-idle: elevated target while coolant is cold */
-  return P.idleRpm+clamp((82-S.coolTemp)/82,0,1)*560;
+  /* ECU fast-idle: elevated target while coolant is cold; the ECU also
+     raises idle when the tune makes idle unstable (cam/flywheel/damage) */
+  return P.idleRpm+clamp((82-S.coolTemp)/82,0,1)*560
+         +(100-idleStability())*1.8;
 }
 /* Steady manifold pressure for a throttle opening. The second term is the
    intake restriction: at wide-open throttle the pressure drop across the
@@ -645,23 +830,37 @@ function idleTargetRpm(){
    at high rpm instead of sitting at 101.3 kPa. */
 /* Centrifugal supercharger: pressure ratio grows ~ impeller speed².
    At 14,000 rpm WOT the H2R plenum reaches ≈2.4× atmospheric absolute. */
-function boostPR(rpm){
+function stockBoostPR(rpm){
   if(!P.supercharged)return 1;
   var x=clamp(rpm/P.limiterRpm,0,1.05);
   return 1+(P.maxBoostPR-1)*x*x;
 }
+function boostPR(rpm){
+  if(!P.supercharged)return 1;
+  /* smaller pulley spins the impeller faster: PR rises with speed² */
+  var x=clamp(rpm/P.limiterRpm,0,1.05)*TUNE.pulley;
+  return Math.min(3.1,1+(P.maxBoostPR-1)*x*x);
+}
 function plenumPressure(rpm){return P.pAtm*boostPR(rpm);}
 /* Compressor outlet temperature from isentropic rise / efficiency. */
+function stockChargeTempK(rpm){
+  var pr=stockBoostPR(rpm);
+  return 293*(1+(Math.pow(pr,0.286)-1)/(P.compEff||0.72));
+}
 function chargeTempK(rpm){
   var pr=boostPR(rpm);
-  return 293*(1+(Math.pow(pr,0.286)-1)/(P.compEff||0.72));
+  var t=293*(1+(Math.pow(pr,0.286)-1)/(P.compEff||0.72));
+  /* intercooler removes a fraction of the compressor temperature rise;
+     effectiveness 0 (stock H2R has none) is the identity */
+  return t-TUNE.intercooler*0.82*(t-293);
 }
 /* Supercharger drive power drawn from the crank (parasitic).
    ~40 kW at redline WOT (model estimate); scales ~rpm³ because both
    pressure ratio and mass flow rise with speed. */
 function scTorque(rpm,throttle){
   if(!P.supercharged||rpm<200)return 0;
-  var kw=P.scPowerKw*Math.pow(clamp(rpm/P.limiterRpm,0,1.05),3)*(0.35+0.65*throttle);
+  var kw=P.scPowerKw*Math.pow(clamp(rpm/P.limiterRpm,0,1.05),3)*
+         Math.pow(TUNE.pulley,3)*(0.35+0.65*throttle);
   return kw*1000/(rpm*2*Math.PI/60);
 }
 function manifoldTarget(throttle,rpm){
@@ -686,9 +885,20 @@ function heatLossFraction(rpm,pInt){
 function combustionDpMax(rpm,pInt,fuelFactor){
   var dilution=0.25+0.75*smoothstep(30,75,pInt);
   /* boosted charge is hot: density gain is less than pressure gain */
-  var density=P.supercharged?293/chargeTempK(rpm):1;
+  /* charge density vs stock charge temperature, damped: the core's
+     pressure drop eats part of the density gain. Identity at stock. */
+  var density=P.supercharged
+    ?(293/stockChargeTempK(rpm))*
+     Math.pow(stockChargeTempK(rpm)/chargeTempK(rpm),0.55):1;
+  /* Otto efficiency ratio for tuned/damaged compression (1 at stock),
+     cam dynamic-compression effect (advance traps more charge at low
+     rpm, fades at high rpm), and direct damage power loss */
+  var eta=function(cr){return 1-Math.pow(cr,-0.4);};
+  var tuneF=eta(effectiveCR())/eta(P.compression)
+    *(1+TUNE.cam*0.0035*(1-clamp(rpm/P.limiterRpm,0,1)))
+    *(1-0.18*((typeof S!=="undefined"&&S)?S.damage:0)/100);
   return P.dpCoeff*volumetricEff(rpm)*(pInt/P.pAtm)*density*dilution*
-         (1-heatLossFraction(rpm,pInt))*fuelFactor;
+         (1-heatLossFraction(rpm,pInt))*fuelFactor*tuneF;
 }
 function steadyPrm(rpm,throttle,opts){
   opts=opts||{};
@@ -697,11 +907,17 @@ function steadyPrm(rpm,throttle,opts){
   if(P.supercharged)pInt-=leak*0.5*Math.max(0,pInt-P.pAtm)*throttle; /* boost leak */
   pInt=clamp(pInt,28,P.supercharged?plenumPressure(rpm):P.pAtm);
   var lean=1-0.22*leak*(1-throttle*0.6);
-  var prm={pInt:pInt,dpMax:combustionDpMax(rpm,pInt,lean),
-           spark:P.sparkBase+P.sparkGain*Math.min(rpm/P.sparkRpmRef,1)-4*throttle-(opts.retard||0),
+  var sparkOff=TUNE.spark-(opts.retard||0);
+  var knock=steadyKnock(rpm,pInt,sparkOff);
+  var prm={pInt:pInt,
+           dpMax:combustionDpMax(rpm,pInt,lean)*knockDpFactor(knock.intensity),
+           spark:P.sparkBase+P.sparkGain*Math.min(rpm/P.sparkRpmRef,1)-4*throttle
+                 +sparkOff-knock.pull,
            burnDur:P.burnBase-P.burnDrop*Math.min(rpm/P.limiterRpm,1),pEvo:0,
-           misfireCyl:opts.misfireCyl||0};
-  return setEvoPressures(prm);
+           misfireCyl:opts.misfireCyl||0,
+           knock:knock.intensity,knockPull:knock.pull};
+  prm.egt=egtSteady(rpm,throttle,prm.dpMax,knock.intensity)+(opts.retard||0)*11;
+  return setEvoPressures(addTunePrm(prm));
 }
 
 /* ---------------- simulation state ---------------- */
@@ -728,8 +944,11 @@ var S={
   scenarioStatus:"", peakTorque:0, peakPowerCv:0, peakRpm:0,
   launchPhase:"", launchSpeed:0, launchTimer:0, launchTime100:0,
   clutchActive:false, clutchEngage:0, popTimer:0, popLevel:0,
-  time:0, prevThrottle:0, isolateCyl:0
+  time:0, prevThrottle:0, isolateCyl:0,
+  /* Tune Lab live consequences (tune itself is the shared TUNE object) */
+  knock:0, knockPull:0, damage:0
 };
+S.tune=TUNE;
 function faultSummary(){
   var f=[];
   if(S.misfireOn)f.push("MISFIRE CYL "+S.misfireCyl);
@@ -787,12 +1006,12 @@ function pushCycleWork(dThetaRad,tInd,tFric){
 }
 function currentPrm(){
   var prm={pInt:S.pInt,dpMax:S.dpMax,spark:S.spark,burnDur:S.burnDur,pEvo:0,
-           misfireCyl:S.misfireOn?S.misfireCyl:0};
-  return setEvoPressures(prm);
+           misfireCyl:S.misfireOn?S.misfireCyl:0,knock:S.knock,knockPull:S.knockPull};
+  return setEvoPressures(addTunePrm(prm));
 }
 function gearLoadAndInertia(){
   var g=GEARS[S.gear];
-  if(!g.ratio)return{load:0,inertia:P.inertia,speed:S.clutchActive?S.launchSpeed*3.6:0};
+  if(!g.ratio)return{load:0,inertia:P.inertia*TUNE.flywheel,speed:S.clutchActive?S.launchSpeed*3.6:0};
   var total=g.ratio*P.finalDrive;
   if(S.clutchActive){
     /* Viscous clutch coupling: transmitted torque follows slip between
@@ -803,14 +1022,14 @@ function gearLoadAndInertia(){
     var wheelRef=S.launchSpeed/P.wheelR*total;
     var capacity=P.clutchCap[0]+P.clutchCap[1]*S.clutchEngage;
     var tClutch=capacity*Math.tanh((omega-wheelRef)/P.clutchSlip);
-    return{load:tClutch,inertia:P.inertia,speed:S.launchSpeed*3.6,
+    return{load:tClutch,inertia:P.inertia*TUNE.flywheel,speed:S.launchSpeed*3.6,
            clutchTorque:tClutch,total:total};
   }
   var v=S.rpm/60/total*2*Math.PI*P.wheelR;         /* m/s */
   var drag=0.5*1.225*P.dragCdA*v*v+P.vehMass*9.81*P.rollC;/* N */
   var load=drag*P.wheelR/total/0.92;                /* Nm at crank */
   var jVeh=P.vehMass*P.wheelR*P.wheelR/(total*total);
-  return{load:load,inertia:P.inertia+jVeh,speed:v*3.6};
+  return{load:load,inertia:P.inertia*TUNE.flywheel+jVeh,speed:v*3.6};
 }
 function updateGasParams(dt){
   /* throttle: user demand vs idle governor */
@@ -842,9 +1061,10 @@ function updateGasParams(dt){
   }
   var tau=clamp(0.17-0.09*S.throttle-0.05*clamp(S.rpm/P.limiterRpm,0,1),0.045,0.18);
   S.pInt+=(pTarget-S.pInt)*(1-Math.exp(-dt/tau));
-  S.spark=P.sparkBase+P.sparkGain*Math.min(S.rpm/P.sparkRpmRef,1)-4*S.throttle-S.sparkRetard;
+  S.spark=P.sparkBase+P.sparkGain*Math.min(S.rpm/P.sparkRpmRef,1)-4*S.throttle
+          +TUNE.spark-S.sparkRetard-S.knockPull;
   S.burnDur=P.burnBase-P.burnDrop*Math.min(S.rpm/P.limiterRpm,1);
-  S.impellerRpm=P.supercharged?S.rpm*P.impellerRatio:0;
+  S.impellerRpm=P.supercharged?S.rpm*P.impellerRatio*TUNE.pulley:0;
   S.boostBar=Math.max(0,(S.pInt-P.pAtm)/100);
   S.chargeTempC=chargeTempK(S.rpm)-273.15;
   S.scPowerKw=scTorque(S.rpm,S.throttle)*S.rpm*2*Math.PI/60/1000;
@@ -865,7 +1085,26 @@ function updateGasParams(dt){
   var lean=1-0.22*S.intakeLeak*(1-S.throttle*0.6);
   if(S.intakeLeak>0&&S.throttle<0.12)
     lean*=1+0.07*S.intakeLeak*Math.sin(S.time*8.5+1.3); /* hunting mixture */
-  S.dpMax=combustionDpMax(S.rpm,S.pInt,fuel*S.catchFactor*lean);
+  /* unstable idle (aggressive cam, light flywheel, damage): combustion
+     strength oscillates at idle; exactly zero at stock stability */
+  var instability=(100-idleStability())/100;
+  if(S.throttle<0.12&&S.gear===0)
+    lean*=1+instability*0.10*Math.sin(S.time*7.3);
+  /* knock: measured against the spark actually delivered (tune map
+     minus fault retard minus current ECU pull); the pull chases the
+     knock with a first-order lag, so severe tunes keep knocking at the
+     pull cap instead of being silently fixed */
+  if(fuel>0&&S.mode==="running"){
+    var kNow=knockAt(S.rpm,S.pInt,TUNE.spark-S.sparkRetard-S.knockPull);
+    S.knock=kNow.intensity*clamp(fuel,0,1);
+    var pullTarget=clamp(S.knock*10,0,12);
+    S.knockPull+=(pullTarget-S.knockPull)*(1-Math.exp(-dt/0.35));
+  }else{
+    S.knock=0;
+    S.knockPull+=(0-S.knockPull)*(1-Math.exp(-dt/1.2));
+  }
+  S.dpMax=combustionDpMax(S.rpm,S.pInt,fuel*S.catchFactor*lean)
+          *knockDpFactor(S.knock);
 }
 
 var exhaustPulses=[]; /* {cyl,bank,station,p,intensity} spawned at blowdown */
@@ -1071,6 +1310,9 @@ function stepSim(dt){
   var exhTarget=S.mode==="running"||S.mode==="cranking"
     ? 320+560*loadF*Math.pow(clamp(S.rpm/P.limiterRpm,0,1),0.45)+90*S.throttle
       +S.sparkRetard*11                       /* late burn → hotter exhaust */
+      -TUNE.spark*6-TUNE.comp*18-(TUNE.header-1)*40
+      +S.knock*70                             /* knock → hot, violent burn */
+      -(P.supercharged?TUNE.intercooler*25:0)
       -(S.misfireOn?55:0)                     /* one cylinder not firing */
       +S.intakeLeak*35*(1-S.throttle)         /* lean idle */
     : 24;
@@ -1078,6 +1320,14 @@ function stepSim(dt){
   var coolTarget=S.mode==="running"?93:24;
   S.coolTemp+=(coolTarget-S.coolTemp)*(1-Math.exp(-dt/26));
   S.oilTemp+=( (S.mode==="running"?104:24)-S.oilTemp)*(1-Math.exp(-dt/40));
+  /* damage: only sustained severe knock or over-temperature wears the
+     engine; it persists (compression/power loss) until Repair */
+  if(S.mode==="running"&&S.damage<100){
+    var wear=0;
+    if(S.knock>0.55)wear+=(S.knock-0.55)*4.0;        /* %/s */
+    if(S.exhTemp>980)wear+=(S.exhTemp-980)/60;
+    if(wear>0)S.damage=Math.min(100,S.damage+wear*dt);
+  }
 }
 
 /* =====================================================================
@@ -1395,7 +1645,7 @@ var VALVE_TIMING={
   exhaust:{open:140,close:375,maxLift:10,perp:26}
 };
 function valveLift(beta,timing){
-  var b=beta;
+  var b=beta+TUNE.cam; /* cam advance opens/closes every event earlier */
   if(timing.close>720&&b<timing.close-720)b+=720;
   if(b<timing.open||b>timing.close)return 0;
   var t=(b-timing.open)/(timing.close-timing.open);
@@ -1758,7 +2008,7 @@ function buildEngine(){
       addMesh(g,MAT.steel,{
         explode:explodeAlongBank(bank,335),
         matrix:function(){
-          return mMul(mTrans(centre[0],centre[1],0),mRotZ(-S.theta/2*DEG));
+          return mMul(mTrans(centre[0],centre[1],0),mRotZ(-(S.theta+TUNE.cam)/2*DEG));
         }});
     });
   });
@@ -2131,7 +2381,7 @@ function buildH2R(){
     addMesh(g,MAT.steel,{
       explode:[0,290,0],
       matrix:function(){
-        return mMul(mTrans(centre[0],centre[1],0),mRotZ(-S.theta/2*DEG));
+        return mMul(mTrans(centre[0],centre[1],0),mRotZ(-(S.theta+TUNE.cam)/2*DEG));
       }});
   });
 
@@ -2742,11 +2992,15 @@ function initAudio(){
   var whine2=osc("sine",2400,0,filter);
   /* blow-off: bandpassed noise burst, chirped in updateAudio */
   var bov=noise("bandpass",3200,6,filter);
+  /* knock ping: high-Q bandpassed noise + metallic partial, gated by
+     modeled knock intensity in updateAudio — distinct from exhaust */
+  var knockNoise=noise("bandpass",4800,9,filter);
+  var knockOsc=osc("sine",6300,0,filter);
   AU={master:master,filter:filter,pan:pan,wet:wet,resonance:resonance,
       pulseLfo:pulseLfo,pulseDepth:pulseDepth,pulseGain:pulseGain,
       o1:o1,o2:o2,o3:o3,o4:o4,
       exhNoise:exhNoise,intNoise:intNoise,starter:starter,
-      whine:whine,whine2:whine2,bov:bov};
+      whine:whine,whine2:whine2,bov:bov,knockNoise:knockNoise,knockOsc:knockOsc};
 }
 var LISTEN={
   /* eqMul: lowpass scaling · exh/int mix · wet reverb · stereo width */
@@ -2818,6 +3072,14 @@ function updateAudio(){
     var bovG=(S.bovTimer>0&&S.sound)?0.22*clamp(S.bovTimer/0.45,0,1)*S.volume:0;
     AU.bov.g.gain.setTargetAtTime(bovG,t,0.02);
     AU.bov.f.frequency.setTargetAtTime(1800+2600*clamp(S.bovTimer/0.45,0,1),t,0.02);
+  }
+  if(AU.knockNoise){
+    var kg=(running&&S.sound&&S.knock>0.03)
+      ?clamp(S.knock,0,1.2)*0.30*S.volume*(0.5+0.5*load)*slowFade:0;
+    AU.knockNoise.g.gain.setTargetAtTime(kg,t,0.03);
+    AU.knockNoise.f.frequency.setTargetAtTime(4200+900*clamp(S.knock,0,1),t,0.05);
+    AU.knockOsc.g.gain.setTargetAtTime(kg*0.35,t,0.03);
+    AU.knockOsc.o.frequency.setTargetAtTime(5900+700*clamp(S.knock,0,1),t,0.05);
   }
   AU.starter.g.gain.setTargetAtTime(S.mode==="cranking"&&S.sound?0.16*S.volume:0,t,0.03);
   AU.starter.o.frequency.setTargetAtTime(70+S.rpm*0.16,t,0.03);
@@ -2963,7 +3225,8 @@ $("csvBtn").addEventListener("click",function(){
   refreshSweeps(true);
   var sel=CYL[S.selected-1];
   var lines=["# Engine Lab ("+P.name+") cycle export · rpm "+Math.round(S.rpm)+
-             " · gear "+GEARS[S.gear].name+" · faults: "+(faultSummary()||"none"),
+             " · gear "+GEARS[S.gear].name+" · faults: "+(faultSummary()||"none")+
+             " · tune: "+tuneSummary()+" · damage "+Math.round(S.damage)+"%",
              "crank_angle_deg,cycle_angle_deg,cylinder,pressure_bar,indicated_torque_nm"];
   for(var i=0;i<sweep.n;i++){
     var beta=i*sweep.stepDeg;
@@ -3079,6 +3342,127 @@ $("retardSlider").addEventListener("input",function(){
 $("resetFaultsBtn").addEventListener("click",function(){
   S.misfireOn=false;S.intakeLeak=0;S.sparkRetard=0;syncFaultUI();
 });
+/* ---------- Tune Lab controls ---------- */
+var TUNE_UI=[
+ {key:"cam",label:"Cam timing",stock:"stock 0°",min:-12,max:12,step:1,
+  fmt:function(v){return v===0?"0° stock":((v>0?"+":"")+v+"° "+(v>0?"adv":"ret"));}},
+ {key:"comp",label:"Compression ratio",stock:"stock CR",min:-1,max:1.5,step:0.1,
+  fmt:function(v){return (P.compression+v).toFixed(1)+":1"+(v?" ("+(v>0?"+":"")+v.toFixed(1)+")":" stock");}},
+ {key:"spark",label:"Spark map offset",stock:"stock map",min:-8,max:10,step:0.5,
+  fmt:function(v){return v===0?"0° stock":((v>0?"+":"")+v.toFixed(1)+"°");}},
+ {key:"octane",label:"Fuel octane",stock:"stock 98 RON",min:91,max:102,step:1,
+  fmt:function(v){return v+" RON"+(v===98?" stock":"");}},
+ {key:"header",label:"Header primary length",stock:"stock ×1.00",min:0.8,max:1.25,step:0.01,
+  fmt:function(v){return "×"+v.toFixed(2)+(v===1?" stock":"");}},
+ {key:"flywheel",label:"Flywheel inertia",stock:"stock ×1.00",min:0.6,max:1.4,step:0.05,
+  fmt:function(v){return "×"+v.toFixed(2)+(v===1?" stock":"");}},
+ {key:"pulley",label:"Supercharger pulley",stock:"stock ×1.00 · H2R",min:0.85,max:1.18,step:0.01,h2r:true,
+  fmt:function(v){return "×"+v.toFixed(2)+(v===1?" stock":"");}},
+ {key:"intercooler",label:"Intercooler",stock:"stock none · H2R",min:0,max:1,step:0.05,h2r:true,
+  fmt:function(v){return v===0?"none stock":Math.round(v*100)+"% eff.";}}
+];
+var tuneInputs={};
+(function buildTuneUI(){
+  var grid=$("tuneGrid");
+  TUNE_UI.forEach(function(cfg){
+    var row=document.createElement("div");row.className="tuneRow";
+    row.dataset.tuneRow=cfg.key;
+    var lab=document.createElement("label");
+    lab.innerHTML=cfg.label+"<small>"+cfg.stock+"</small>";
+    lab.htmlFor="tune_"+cfg.key;
+    var input=document.createElement("input");
+    input.type="range";input.id="tune_"+cfg.key;
+    input.min=cfg.min;input.max=cfg.max;input.step=cfg.step;
+    input.setAttribute("aria-label",cfg.label);
+    var out=document.createElement("output");out.className="mono";
+    input.addEventListener("input",function(){
+      var o={};o[cfg.key]=parseFloat(input.value);setTune(o);
+      out.textContent=cfg.fmt(TUNE[cfg.key]);
+      onTuneChanged();
+    });
+    row.appendChild(lab);row.appendChild(input);row.appendChild(out);
+    grid.appendChild(row);
+    tuneInputs[cfg.key]={cfg:cfg,input:input,out:out,row:row};
+  });
+})();
+var tuneReadoutTimer=0;
+function onTuneChanged(){
+  sweep.key="";refreshSweeps();drawChart();
+  syncTunePresets();
+  clearTimeout(tuneReadoutTimer);
+  tuneReadoutTimer=setTimeout(updateTuneReadout,90); /* dyno sweep is cached */
+  updateTelemetry();
+}
+function syncTunePresets(){
+  document.querySelectorAll("[data-tune-preset]").forEach(function(b){
+    var preset=TUNE_PRESETS[S.engine][b.dataset.tunePreset];
+    var want={};for(var k in STOCK_TUNE)want[k]=(k in preset)?preset[k]:STOCK_TUNE[k];
+    var match=true;
+    for(var k2 in STOCK_TUNE)if(Math.abs(TUNE[k2]-want[k2])>1e-9)match=false;
+    b.classList.toggle("on",match);
+  });
+}
+function syncTuneUI(){
+  TUNE_UI.forEach(function(cfg){
+    var t=tuneInputs[cfg.key];if(!t)return;
+    t.input.value=TUNE[cfg.key];
+    t.out.textContent=cfg.fmt(TUNE[cfg.key]);
+    t.row.style.display=(cfg.h2r&&!P.supercharged)?"none":"";
+  });
+  syncTunePresets();
+  updateTuneReadout();
+}
+document.querySelectorAll("[data-tune-preset]").forEach(function(b){
+  b.addEventListener("click",function(){
+    resetTuneStock();
+    setTune(TUNE_PRESETS[S.engine][b.dataset.tunePreset]);
+    syncTuneUI();onTuneChanged();
+  });
+});
+$("repairBtn").addEventListener("click",function(){
+  S.damage=0;S.knockPull=0;
+  sweep.key="";refreshSweeps();drawChart();
+  updateTuneReadout();updateTelemetry();
+});
+/* Steady WOT dyno sweep for the Tune readout (cached; stock cached per
+   engine). Same steadyPrm the calibration self-tests use. */
+var dynoCache={key:"",cur:null,stock:{}};
+function dynoPeaks(){
+  var step=P.limiterRpm>10000?500:250,peakT=0,peakTrpm=0,peakP=0,peakPrpm=0;
+  for(var rpm=Math.ceil(P.idleRpm/step)*step;rpm<=P.limiterRpm;rpm+=step){
+    var prm=steadyPrm(rpm,1);
+    var tb=meanIndicatedTorque(prm)-frictionTorque(rpm)-scTorque(rpm,1);
+    var pw=tb*rpm*2*Math.PI/60/1000/0.7355; /* CV */
+    if(tb>peakT){peakT=tb;peakTrpm=rpm;}
+    if(pw>peakP){peakP=pw;peakPrpm=rpm;}
+  }
+  return{t:peakT,trpm:peakTrpm,p:peakP,prpm:peakPrpm};
+}
+function updateTuneReadout(){
+  var el=$("tuneReadout");if(!el)return;
+  var key=S.engine+"|"+tuneKey()+"|"+Math.round(S.damage);
+  if(dynoCache.key!==key){dynoCache.key=key;dynoCache.cur=dynoPeaks();}
+  if(!dynoCache.stock[S.engine]){
+    var saved=tuneToArray(),savedDmg=S.damage;
+    resetTuneStock();S.damage=0;
+    dynoCache.stock[S.engine]=dynoPeaks();
+    tuneFromArray(saved);S.damage=savedDmg;
+  }
+  var cur=dynoCache.cur,st=dynoCache.stock[S.engine];
+  var unit=P.supercharged?"hp":"CV",conv=P.supercharged?0.7355/0.7457:1;
+  function d(v){return (v>=0?"+":"")+Math.round(v);}
+  var dmgState=S.damage<=0.5?"healthy":S.damage<35?"worn":S.damage<70?"WARNING — repair advised":
+               S.damage<100?"SEVERE — repair now":"CRITICAL — engine destroyed, repair required";
+  el.innerHTML="Dyno (steady WOT): <b>"+Math.round(cur.t)+" Nm</b> @"+cur.trpm.toLocaleString("en-US")+
+    " ("+d(cur.t-st.t)+" vs stock) · <b>"+Math.round(cur.p*conv)+" "+unit+"</b> @"+
+    cur.prpm.toLocaleString("en-US")+" ("+d((cur.p-st.p)*conv)+")"+
+    "<br>knock "+S.knock.toFixed(2)+" · ECU pull "+S.knockPull.toFixed(1)+"° · idle stability "+
+    Math.round(idleStability())+"% · damage "+Math.round(S.damage)+"% ("+dmgState+")";
+  var wrap=$("damageBarWrap");
+  wrap.style.display=S.damage>0.5?"block":"none";
+  $("damageBar").style.width=S.damage+"%";
+  $("repairBtn").disabled=S.damage<=0.5;
+}
 /* A/B reference: freeze curves at the current operating point; the live
    B curves overlay at the same crank angles, deltas reported below. */
 var refA=null;
@@ -3089,7 +3473,7 @@ $("freezeABtn").addEventListener("click",function(){
         torque:Array.from(sweep.torque.slice(0,sweep.n)),
         stepDeg:sweep.stepDeg,n:sweep.n,cyl:S.selected,
         brakeT:brakeT,imep:S.imepBar,rpm:S.rpm,
-        faults:faultSummary()||"healthy"};
+        faults:(faultSummary()||"healthy")+" · "+tuneSummary()};
   $("clearABtn").disabled=false;
   $("legendA").style.display="";
   drawChart();updateTelemetry();
@@ -3176,7 +3560,8 @@ function inspectLiveText(id){
     strokePhase(st.beta).name+" (β "+Math.round(st.beta)+"°)";
   if(id==="crank")return "θ "+Math.round(S.theta)+"° / 720° · "+Math.round(S.rpm)+" rpm<br>mean brake torque "+
     Math.round(Math.max(0,S.tIndMean-S.tFricMean))+" Nm · ripple "+Math.round(sweep.tMin)+"…"+Math.round(sweep.tMax)+" Nm";
-  if(id==="cam")return "cam angle "+Math.round((S.theta/2)%360)+"° (crank/2)<br>intake lift "+
+  if(id==="cam")return "cam angle "+Math.round(((S.theta+TUNE.cam)/2)%360)+"° (crank/2)"+
+    (TUNE.cam?" · timing "+(TUNE.cam>0?"+":"")+TUNE.cam+"°":"")+"<br>intake lift "+
     st.liftI.toFixed(1)+" mm · exhaust lift "+st.liftE.toFixed(1)+" mm";
   if(id==="supercharger")return "impeller "+Math.round(S.impellerRpm).toLocaleString("en-US")+" rpm<br>boost "+
     S.boostBar.toFixed(2)+" bar gauge · plenum "+Math.round(plenumPressure(S.rpm))+" kPa abs<br>charge "+
@@ -3256,7 +3641,7 @@ $("snapshotBtn").addEventListener("click",function(){
 function setupCode(){
   var st={e:S.engine,v:S.viewMode,g:S.gear,l:S.listen,c:S.selected,
           m:S.misfireOn?S.misfireCyl:0,k:Math.round(S.intakeLeak*100),
-          r:S.sparkRetard,p:S.scenario||""};
+          r:S.sparkRetard,p:S.scenario||"",t:tuneToArray()};
   return "#setup="+btoa(JSON.stringify(st));
 }
 $("setupBtn").addEventListener("click",function(){
@@ -3282,7 +3667,8 @@ function applySetupFromHash(){
     if(st.m){S.misfireOn=true;S.misfireCyl=clamp(st.m,1,P.cylCount);}
     if(typeof st.k==="number")S.intakeLeak=clamp(st.k,0,100)/100;
     if(typeof st.r==="number")S.sparkRetard=clamp(st.r,0,15);
-    syncFaultUI();
+    if(st.t)tuneFromArray(st.t);
+    syncFaultUI();syncTuneUI();
     /* scenario last: startScenario sets mode/gear itself. No initAudio
        here — sound stays gesture-gated; updateTelemetry syncs the
        start button every frame. */
@@ -3313,6 +3699,7 @@ function switchEngine(id){
   S.selected=1;S.isolateCyl=0;S.flashCyl=1;S.flash=0;
   S.misfireOn=false;S.misfireCyl=P.cylCount===4?2:5;
   S.intakeLeak=0;S.sparkRetard=0;S.fuelCut=false;S.catchFactor=0;
+  resetTuneStock();S.knock=0;S.knockPull=0;S.damage=0;
   S.pInt=P.pAtm;S.dpMax=0;S.boostBar=0;S.impellerRpm=0;S.scPowerKw=0;
   S.exhTemp=24;S.coolTemp=24;S.oilTemp=24;S.roadKmh=0;
   S.scenario=null;S.scenarioThrottle=0;S.clutchActive=false;S.launchPhase="";
@@ -3333,9 +3720,10 @@ function switchEngine(id){
   if(S.viewMode==="exploded")setViewMode("exploded");
   /* header + panels */
   document.title="Engine Lab — "+P.name;
+  /* tune disclosure appended in modelNote assignment below */
   $("engineSub").textContent=P.sub;
   $("specLine").innerHTML=P.spec;
-  $("modelNote").innerHTML=P.modelNote;
+  $("modelNote").innerHTML=P.modelNote+TUNE_NOTE;
   $("gl").setAttribute("aria-label",P.layout==="inline"
     ?"Interactive 3D cutaway of a supercharged inline-four motorcycle engine"
     :"Interactive 3D cutaway of a 60 degree V12 engine");
@@ -3348,7 +3736,7 @@ function switchEngine(id){
   document.querySelector('#listenSeg button[data-listen="cabin"]').textContent=
     P.layout==="inline"?"Rider":"Cabin";
   buildGearUI();buildCylUI();buildMisfireUI();
-  syncFaultUI();syncScenarioUI();setStartUI();
+  syncFaultUI();syncScenarioUI();setStartUI();syncTuneUI();
   sweep.key="";refreshSweeps(true);
   updateKinematics();drawChart();drawFiringRing();updateTelemetry();
   selfTests();
@@ -3412,7 +3800,7 @@ var lastWinW=window.innerWidth;
 window.addEventListener("resize",function(){
   resize();
   if(lastWinW>900&&window.innerWidth<=900)
-    ["grpRun","grpView","grpSound"].forEach(function(id){$(id).open=false;});
+    ["grpRun","grpView","grpSound","grpTune"].forEach(function(id){$(id).open=false;});
   lastWinW=window.innerWidth;
 });
 if(window.ResizeObserver)new ResizeObserver(resize).observe($("view"));
@@ -3478,7 +3866,8 @@ function refreshSweeps(force){
            Math.round(S.pInt/2),Math.round(S.dpMax/250),
            Math.round(S.spark),Math.round(S.burnDur),
            S.misfireOn?S.misfireCyl:0,Math.round(S.intakeLeak*20),
-           Math.round(S.sparkRetard*2)].join("|");
+           Math.round(S.sparkRetard*2),tuneKey(),
+           Math.round(S.damage),Math.round(S.knockPull*2)].join("|");
   if(!force&&key===sweep.key)return false;
   sweep.key=key;
   sweep.recomputes++;
@@ -3674,6 +4063,15 @@ function updateTelemetry(){
   }
   var fb=$("faultBadge"),fs=faultSummary();
   fb.textContent=fs;fb.classList.toggle("on",!!fs);
+  var kb=$("knockBadge");
+  kb.textContent=S.knock>0.08?("KNOCK "+S.knock.toFixed(2)+
+    (S.knockPull>0.3?" · ECU −"+S.knockPull.toFixed(0)+"°":"")):"";
+  kb.classList.toggle("on",S.knock>0.08);
+  kb.classList.toggle("severe",S.knock>0.55);
+  if($("grpTune").open)updateTuneReadout();
+  var db=$("damageBadge");
+  db.textContent=S.damage>0.5?("DAMAGE "+Math.round(S.damage)+"%"):"";
+  db.classList.toggle("on",S.damage>0.5);
   if(S.scenario||S.scenarioStatus)$("scenarioStatus").textContent=S.scenarioStatus;
   if(typeof refA!=="undefined"&&refA){
     var dT=brakeT-refA.brakeT,dI=S.imepBar-refA.imep;
@@ -3796,6 +4194,35 @@ function selfTests(){
     lines.push((blowOk?"✓":"✗ FAILED")+" misfire blowdown @β190: cyl 1 (dead) "+
       pMis190.toFixed(2)+" bar vs healthy "+pHealthy190.toFixed(2)+
       " bar (healthy unchanged by the fault)");
+    /* Tune Lab invariants: stock identity is the calibration above;
+       knock must fall with octane and rise with compression */
+    var savedTune=tuneToArray(),savedDmg=S.damage;S.damage=0;
+    resetTuneStock();
+    var stockBrake=brakeAt(id==="v12"?6750:12500).tBrake;
+    setTune({comp:1.5,octane:91});
+    var knockLow=steadyPrm(id==="v12"?6750:12500,1).knock;
+    setTune({octane:102});
+    var knockHigh=steadyPrm(id==="v12"?6750:12500,1).knock;
+    resetTuneStock();
+    var knockStock=steadyPrm(id==="v12"?6750:12500,1).knock;
+    var tuneOk=knockStock===0&&knockLow>0.4&&knockHigh<knockLow*0.25;
+    lines.push((tuneOk?"✓":"✗ FAILED")+" tune knock: stock "+knockStock.toFixed(2)+
+      " · CR+1.5 on 91 RON "+knockLow.toFixed(2)+" · same on 102 RON "+
+      knockHigh.toFixed(2)+" (monotonic in octane/compression)");
+    if(id==="h2r"){
+      resetTuneStock();
+      var prStock=boostPR(14000),ctStock=chargeTempK(14000),scStock=scTorque(14000,1);
+      setTune({pulley:1.14});
+      var prUp=boostPR(14000),ctUp=chargeTempK(14000),scUp=scTorque(14000,1);
+      setTune({intercooler:0.8});
+      var ctIc=chargeTempK(14000);
+      var boostOk=prUp>prStock&&ctUp>ctStock&&scUp>scStock&&ctIc<ctStock;
+      lines.push((boostOk?"✓":"✗ FAILED")+" pulley ×1.14: PR "+prStock.toFixed(2)+"→"+
+        prUp.toFixed(2)+" · charge "+Math.round(ctStock-273)+"→"+Math.round(ctUp-273)+
+        " °C · SC drive +"+Math.round((scUp/scStock-1)*100)+"% · intercooler 80% charge "+
+        Math.round(ctIc-273)+" °C");
+    }
+    tuneFromArray(savedTune);S.damage=savedDmg;
     var idleHealthy=steadyPrm(P.idleRpm,0.06).pInt;
     var idleLeak=steadyPrm(P.idleRpm,0.06,{leak:0.7}).pInt;
     lines.push("✓ intake leak 70% at idle throttle: MAP "+idleHealthy.toFixed(0)+
@@ -3878,7 +4305,8 @@ if(!glOk)gl=null;
 if(window.innerWidth>900){
   ["grpRun","grpView","grpSound"].forEach(function(id){$(id).open=true;});
 }
-$("modelNote").innerHTML=P.modelNote;
+$("modelNote").innerHTML=P.modelNote+TUNE_NOTE;
+syncTuneUI();
 applySetupFromHash();
 refreshSweeps();
 drawChart();drawFiringRing();

@@ -70,6 +70,13 @@ sound is driven by the same simulation state, for both engines:
 
 ## Things to try
 
+- **Tune Lab** — build your own engine on top of the model: cam timing,
+  compression ratio, spark map, fuel octane, header length and flywheel
+  inertia, plus supercharger pulley and intercooler on the H2R. Every knob
+  has a price. Push compression on low-octane fuel and it knocks — audibly,
+  with ECU timing pull and accumulating damage until you repair it. Stock
+  tune reproduces the factory calibration exactly; presets (Stock, Stage 1,
+  Track) and a live dyno readout against stock show what your build gains.
 - **Fault Lab** — inject a misfire, an intake leak or spark retard. Each
   fault acts on the gas model, so it shows up everywhere at once. A
   misfire costs the V12 about 8.3% of mean torque; on the four-cylinder
