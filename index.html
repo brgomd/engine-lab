@@ -108,9 +108,25 @@
   .btn:disabled{opacity:.38;cursor:default;transform:none}
   #startBtn{background:#1d3320;border-color:#35603d;color:#a9dfb2;font-weight:700;letter-spacing:.03em;min-width:104px}
   #startBtn.running{background:#3a1d1d;border-color:#6e3535;color:#f0b3b3}
-  #throttleBtn{background:#33270f;border-color:#7a5c1c;color:#f2c66d;font-weight:700;min-width:118px;
-    touch-action:none}
-  #throttleBtn.held{background:#57400f;border-color:#c99a2e;color:#ffe1a1}
+  /* Stage 3 game feel: spring pedal, gear flash, feel group */
+  #pedal{position:relative;width:82px;height:88px;flex:none;border:1px solid #7a5c1c;
+    border-radius:6px;background:linear-gradient(180deg,#241b0c,#171208);cursor:pointer;
+    touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+  #pedalFill{position:absolute;left:0;right:0;bottom:0;height:0%;
+    background:linear-gradient(180deg,#f2c66d,#8a6a24);opacity:.85}
+  #pedalLabel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:1px;color:#ffe1a1;font-weight:700;font-size:12px;
+    letter-spacing:.1em;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}
+  #pedalLabel small{font-size:10px;color:#e8d9b0;font-weight:600;letter-spacing:.04em}
+  #pedal.held{border-color:#e8b64c;box-shadow:0 0 0 1px #8a6a24 inset}
+  #gearIndicator{position:absolute;left:12px;top:10px;min-width:44px;text-align:center;
+    font-size:20px;font-weight:700;color:#e8edf1;background:rgba(13,16,19,.7);
+    border:1px solid #2b3138;border-radius:4px;padding:3px 8px;pointer-events:none}
+  #gearIndicator small{display:block;font-size:8.5px;letter-spacing:.16em;color:#77828f;font-weight:600}
+  #gearIndicator.flash{color:#ffe1a1;border-color:#c99a2e}
+  #gearSeg button.flash{background:#57400f;color:#ffe1a1}
+  #padStatus{color:#77828f;font-size:11px}
+  .feelHint{color:#6d7784;font-size:11px}
   .seg{display:flex;border:1px solid #2a323b;border-radius:4px;overflow:hidden}
   .seg button{background:#141920;border:0;border-right:1px solid #232a32;color:#93a0ad;
     height:42px;min-width:38px;padding:0 9px;cursor:pointer;font-size:12.5px}
@@ -264,7 +280,8 @@
     #viewSeg button{min-width:45px;padding:0 5px;font-size:11.5px}
     .miniSlider input[type=range]{width:44px}
     #volSlider{display:none}
-    #throttleBtn{flex:1;min-width:130px}
+    #pedal{width:74px;height:80px;margin-left:auto}
+    #gearIndicator{font-size:17px;min-width:38px}
     #viewHint{display:none}
     #firingRing{width:104px;height:104px}
     details.ctlGroup summary{height:37px;padding:0 9px}
@@ -291,7 +308,8 @@
   <canvas id="gl" aria-label="Interactive 3D cutaway of a 60 degree V12 engine"></canvas>
   <div id="errBox" role="alert"></div>
   <div id="stateBadge">ENGINE OFF</div>
-  <div id="viewHint">Drag to orbit · pinch / scroll to zoom · click a component to inspect · hold <b>W</b> or <b>Space</b> for throttle</div>
+  <div id="gearIndicator" aria-label="Current gear">N<small>GEAR</small></div>
+  <div id="viewHint">Drag to orbit · pinch / scroll to zoom · click a component to inspect · pedal / <b>W</b> / <b>Space</b> throttle · <b>↑</b><b>↓</b> shift</div>
   <div id="inspectCard" role="dialog" aria-label="Component inspector">
     <button id="inspectClose" aria-label="Close inspector">×</button>
     <h3 id="inspectTitle"></h3><p id="inspectFn"></p>
@@ -421,13 +439,16 @@
 <footer id="controls">
   <div class="grp">
     <button class="btn" id="startBtn">▶ Start engine</button>
-    <button class="btn" id="throttleBtn" aria-label="Hold for full throttle">Hold throttle</button>
   </div>
   <div class="grp"><span>Gear</span>
     <div class="seg" id="gearSeg" role="group" aria-label="Gear selector"></div>
   </div>
   <div class="grp"><span class="keep">Throttle</span>
     <input type="range" id="thrSlider" min="0" max="100" value="0" aria-label="Throttle slider">
+  </div>
+  <div id="pedal" role="slider" aria-label="Throttle pedal — press and drag, spring return" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+    <div id="pedalFill"></div>
+    <div id="pedalLabel">PEDAL<small id="pedalPct">0%</small></div>
   </div>
   <details class="ctlGroup" id="grpTune"><summary>Tune Lab</summary><div class="ctlBody tuneBody">
     <div class="tunePresets" role="group" aria-label="Tune presets">
@@ -507,6 +528,13 @@
     <label class="miniSlider">Exh <input type="range" id="exhVolSlider" min="0" max="100" value="80" aria-label="Exhaust sound level"></label>
     <label class="miniSlider">Int <input type="range" id="intVolSlider" min="0" max="100" value="55" aria-label="Intake sound level"></label>
   </div></details>
+  <details class="ctlGroup" id="grpFeel"><summary>Feel</summary><div class="ctlBody">
+    <button class="btn" id="hapticsBtn" aria-pressed="false">Haptics off</button>
+    <button class="btn on" id="cellBtn" aria-pressed="true">Dyno cell</button>
+    <button class="btn" id="cineBtn" aria-pressed="false">Cinematic cam</button>
+    <span id="padStatus" class="mono">gamepad: none</span>
+    <span class="feelHint">pedal press/drag · W/Space throttle · ↑/↓ or E/Q shift · gamepad RT throttle, RB/LB shift, Start start/stop</span>
+  </div></details>
 </footer>
 <script>
 "use strict";
@@ -544,7 +572,7 @@ v12:{
   id:"v12",name:"Aventador SVJ V12",sub:"· Aventador SVJ 6.5 L539",
   spec:"<b>60° V12</b> · 6,498 cc · bore 95.0 × stroke 76.4 mm · CR 11.8:1 · 720 Nm @ 6,750 · 770 CV @ 8,500",
   layout:"vee",cylCount:12,bore:95.0,stroke:76.4,rod:140.0,spacing:107.0,
-  compression:11.8,bankHalf:30,idleRpm:850,limiterRpm:8500,pAtm:101.3,
+  compression:11.8,bankHalf:30,idleRpm:850,limiterRpm:8500,limiterBand:220,shiftCut:0.09,popInterval:0.22,pAtm:101.3,
   inertia:0.22,firingOrder:[1,12,4,9,2,11,6,7,3,10,5,8],
   supercharged:false,maxBoostPR:1,impellerRatio:0,
   dpCoeff:10200,dpRef:9000,pressRef:8000,sparkBase:14,sparkGain:16,sparkRpmRef:7000,
@@ -570,7 +598,7 @@ h2r:{
   id:"h2r",name:"Ninja H2R Supercharged",sub:"· Kawasaki Ninja H2R · supercharged inline-four",
   spec:"<b>Supercharged inline-four</b> · 998 cc · bore 76.0 × stroke 55.0 mm · CR 8.3:1 · 165 Nm @ 12,500 · 310 hp @ 14,000 · boost ≈2.4× atm",
   layout:"inline",cylCount:4,bore:76.0,stroke:55.0,rod:105.0,spacing:92.0,
-  compression:8.3,bankHalf:0,idleRpm:1200,limiterRpm:14000,pAtm:101.3,
+  compression:8.3,bankHalf:0,idleRpm:1200,limiterRpm:14000,limiterBand:300,shiftCut:0.055,popInterval:0.11,pAtm:101.3,
   inertia:0.045,firingOrder:[1,3,4,2],
   supercharged:true,maxBoostPR:2.4,impellerRatio:9.2,compEff:0.72,scPowerKw:40,
   dpCoeff:7450,dpRef:16000,pressRef:16000,sparkBase:10,sparkGain:18,sparkRpmRef:12000,
@@ -702,6 +730,14 @@ function knockDpFactor(intensity){
 }
 /* Steady exhaust-temperature estimate mirroring the live lag target,
    for dyno readout and tests. Stock tune = previous formula. */
+var FEEL_NOTE=" <b>Game feel</b> (all model-driven): pedal travel curve "+
+  "(demand = travel^1.15) with spring return; keyboard/gamepad share the "+
+  "same demand. Upshifts conserve road speed and cut fuel/ignition "+
+  "(V12 90 ms ISR, H2R 55 ms quickshifter) with an exhaust pop; downshifts "+
+  "auto-blip clutch-in to the ratio-matched rpm. Limiter bands: V12 220 rpm, "+
+  "H2R 300 rpm. Exhaust smoke density follows cold enrichment, misfire, "+
+  "damage, knock and rich overrun; flame spawns on limiter/overrun/shift "+
+  "pop events. Haptics are opt-in and rate-limited.";
 var TUNE_NOTE=" <b>Tune Lab</b> (lumped models, stock = identity): cam timing shifts "+
   "valve events, the volumetric-efficiency peak and dynamic compression; compression "+
   "ratio scales motored pressure and Otto efficiency; header length shifts a scavenging "+
@@ -1026,7 +1062,14 @@ var S={
   clutchActive:false, clutchEngage:0, popTimer:0, popLevel:0,
   time:0, prevThrottle:0, isolateCyl:0,
   /* Tune Lab live consequences (tune itself is the shared TUNE object) */
-  knock:0, knockPull:0, damage:0
+  knock:0, knockPull:0, damage:0,
+  /* Stage 3 game feel: one manual throttle demand, many inputs */
+  pedalValue:0, pedalTravel:0, pedalHeld:false, pedalPointerId:null,
+  keyThrottle:0, keyHeld:false, gamepadThrottle:0, gamepadSeen:false,
+  shiftCutTimer:0, blipTimer:0, blipTarget:0, blipRoadKmh:0,
+  lastShiftRpm:0, lastShiftFrom:0, gulpTimer:0, prevFuelCut:false,
+  haptics:false, hapticCount:0, showCell:true, cinematic:false,
+  rollerAngle:0, smokeDensity:0
 };
 S.tune=TUNE;
 function faultSummary(){
@@ -1090,6 +1133,8 @@ function currentPrm(){
   return setEvoPressures(addTunePrm(prm));
 }
 function gearLoadAndInertia(){
+  if(S.blipTimer>0)return{load:0,inertia:P.inertia*TUNE.flywheel,
+                          speed:S.blipRoadKmh}; /* clutch in, blipping */
   var g=GEARS[S.gear];
   if(!g.ratio)return{load:0,inertia:P.inertia*TUNE.flywheel,speed:S.clutchActive?S.launchSpeed*3.6:0};
   var total=g.ratio*P.finalDrive;
@@ -1111,10 +1156,42 @@ function gearLoadAndInertia(){
   var jVeh=P.vehMass*P.wheelR*P.wheelR/(total*total);
   return{load:load,inertia:P.inertia*TUNE.flywheel+jVeh,speed:v*3.6};
 }
+/* ---- Stage 3 input model: pedal travel curve, spring return, one
+   manual demand shared by pedal / keyboard / gamepad / fine slider.
+   Scenario and blip demands layer on top; nothing fights. ---- */
+function pedalCurve(travel){return Math.pow(clamp(travel,0,1),1.15);}
+function springStep(v,target,dt,tau){
+  return v+(target-v)*(1-Math.exp(-dt/Math.max(tau,1e-4)));
+}
+function manualDemand(){
+  return Math.max(S.sliderThrottle,pedalCurve(S.pedalValue),
+                  S.keyThrottle,S.gamepadThrottle);
+}
+function blipTargetRpm(rpm,oldRatio,newRatio){
+  if(!oldRatio||!newRatio)return rpm;
+  return Math.min(rpm*newRatio/oldRatio,P.limiterRpm*0.98);
+}
+function particleCapForQuality(q){return [18,14,10,6][clamp(q,0,3)];}
+function smokeDensityCalc(){
+  if(S.mode!=="running")return 0;
+  var d=0;
+  d+=clamp((55-S.coolTemp)/40,0,1)*0.55*(0.4+0.6*S.throttle); /* cold enrichment */
+  if(S.misfireOn)d+=0.35;                                      /* unburned charge */
+  d+=clamp((S.damage-15)/85,0,1)*0.5;                          /* worn rings/lands */
+  if(S.knock>0.55)d+=0.25;
+  if(S.throttle<0.10&&S.rpm>P.limiterRpm*0.55)d+=0.30;        /* rich overrun */
+  if(S.intakeLeak>0.3)d+=0.10;
+  return clamp(d,0,1);
+}
 function updateGasParams(dt){
   /* throttle: user demand vs idle governor */
-  var demand=Math.max(S.sliderThrottle,S.holdThrottle?1:0,S.scenarioThrottle);
-  S.throttleTarget=Math.max(S.sliderThrottle,S.holdThrottle?1:0);
+  var manual=manualDemand();
+  var demand=Math.max(manual,S.scenarioThrottle);
+  if(S.blipTimer>0&&S.mode==="running"){
+    /* downshift auto-blip: throttle chases the ratio-matched rpm */
+    demand=Math.max(demand,clamp(0.06+(S.blipTarget-S.rpm)/1900,0,1));
+  }
+  S.throttleTarget=manual;
   if(S.mode==="running"&&demand<0.02&&S.gear===0){
     var err=(idleTargetRpm()-S.rpm)/idleTargetRpm();
     S.idleI=clamp(S.idleI+err*dt*0.35,0,0.30);
@@ -1149,10 +1226,13 @@ function updateGasParams(dt){
   S.chargeTempC=chargeTempK(S.rpm)-273.15;
   S.scPowerKw=scTorque(S.rpm,S.throttle)*S.rpm*2*Math.PI/60/1000;
 
+  /* limiter character per engine: V12 hard cut, 220 rpm band;
+     H2R quickshifter-era 300 rpm band at 14,000 with faster pops */
   if(S.rpm>=P.limiterRpm)S.fuelCut=true;
-  else if(S.rpm<=P.limiterRpm-220)S.fuelCut=false;
+  else if(S.rpm<=P.limiterRpm-P.limiterBand)S.fuelCut=false;
 
   var fuel=(S.mode==="running"||S.mode==="cranking")&&!S.fuelCut?1:0;
+  if(S.shiftCutTimer>0)fuel=0; /* upshift ignition/fuel cut */
   /* Idle overspeed trim: with no driver demand in neutral the ECU pulls
      fuel/spark above ~1,250 rpm, which is what stops the start flare
      and the return-to-idle overshoot in the real car. */
@@ -1193,6 +1273,62 @@ function spawnExhaustPulse(cyl){
   var mis=S.misfireOn&&cyl.num===S.misfireCyl;
   exhaustPulses.push({cyl:cyl.num,bank:cyl.bank,station:cyl.station,p:0,
     intensity:mis?0.12:clamp(0.35+S.dpMax/P.dpRef,0,1.15)});
+}
+/* ---- Stage 3 exhaust particles: pooled smoke + flame at the tailpipe.
+   Smoke density is read from model state (cold enrichment, misfire,
+   damage, knock, rich overrun); flame spawns on pop events (limiter /
+   overrun / shift cut). Caps scale with adaptive quality. ---- */
+var smokeParticles=[],flameParticles=[],smokeAcc=0,flameBank=1;
+function exhaustExit(){
+  if(P.layout==="inline")return{pos:[-336,-106,128],dir:[-1,0.06,0]};
+  flameBank=-flameBank;
+  return{pos:[flameBank*36,-64,648],dir:[flameBank*0.08,-0.02,1]};
+}
+function spawnParticle(kind,level){
+  var cap=particleCapForQuality(typeof qualityIdx!=="undefined"?qualityIdx:0);
+  var list=kind==="flame"?flameParticles:smokeParticles;
+  if(list.length>=(kind==="flame"?Math.ceil(cap/3):cap))return false;
+  var ex=exhaustExit();
+  var sp=kind==="flame"?620+420*level:240+360*S.throttle+140*clamp(S.rpm/P.limiterRpm,0,1);
+  list.push({
+    x:ex.pos[0]+(Math.random()-0.5)*22,y:ex.pos[1]+(Math.random()-0.5)*18,
+    z:ex.pos[2]+(Math.random()-0.5)*22,
+    vx:ex.dir[0]*sp+(Math.random()-0.5)*60,
+    vy:ex.dir[1]*sp+26+(Math.random()-0.5)*40,
+    vz:ex.dir[2]*sp+(Math.random()-0.5)*60,
+    age:0,life:kind==="flame"?0.16+0.14*level:0.9+Math.random()*0.7,
+    size:kind==="flame"?1.15+0.7*level:0.45+Math.random()*0.3,
+    alpha:kind==="flame"?0.75*level:0.05+0.15*S.smokeDensity
+  });
+  return true;
+}
+function updateExhaustParticles(dt,prevPop){
+  var i,pt;
+  for(i=smokeParticles.length-1;i>=0;i--){
+    pt=smokeParticles[i];pt.age+=dt;
+    if(pt.age>=pt.life){smokeParticles.splice(i,1);continue;}
+    var drag=Math.exp(-dt*1.5);
+    pt.vx*=drag;pt.vz*=drag;pt.vy=pt.vy*drag+34*dt; /* hot gas rises */
+    pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.z+=pt.vz*dt;
+  }
+  for(i=flameParticles.length-1;i>=0;i--){
+    pt=flameParticles[i];pt.age+=dt;
+    if(pt.age>=pt.life){flameParticles.splice(i,1);continue;}
+    var drag2=Math.exp(-dt*3.2);
+    pt.vx*=drag2;pt.vy*=drag2;pt.vz*=drag2;
+    pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.z+=pt.vz*dt;
+  }
+  if(S.mode==="running"&&S.showExhaust){
+    smokeAcc+=S.smokeDensity*34*dt;
+    while(smokeAcc>=1){smokeAcc-=1;if(!spawnParticle("smoke",S.smokeDensity))break;}
+    /* flame burst when a pop event starts: popTimer jumps up versus
+       last frame (covers limiter, overrun and shift-cut pops) */
+    if(S.popTimer>(S.prevPopFrame||0)+0.01&&S.popLevel>0.45){
+      var n=Math.round(3+5*S.popLevel);
+      for(i=0;i<n;i++)spawnParticle("flame",S.popLevel);
+    }
+  }else smokeAcc=0;
+  S.prevPopFrame=S.popTimer;
 }
 function updateScenario(dt){
   if(!S.scenario){S.scenarioThrottle=0;return;}
@@ -1298,7 +1434,7 @@ function stepSim(dt){
   /* exhaust pop conditions: limiter fuel-cut entry, or throttle lift
      at high rpm (overrun) — both read from model state */
   if(S.mode==="running"&&S.fuelCut&&S.throttle>0.6&&S.popTimer<=0){
-    S.popTimer=0.22;S.popLevel=1;
+    S.popTimer=P.popInterval;S.popLevel=1;
   }
   if(S.mode==="running"&&S.prevThrottle>0.75&&S.throttle<0.25&&S.rpm>P.limiterRpm*0.6){
     S.popTimer=0.3;S.popLevel=0.8;
@@ -1306,7 +1442,14 @@ function stepSim(dt){
   }
   S.bovTimer=Math.max(0,S.bovTimer-dt);
   S.prevThrottle=S.throttle;
+  var prevPop=S.popTimer;
   S.popTimer=Math.max(0,S.popTimer-dt);
+  S.shiftCutTimer=Math.max(0,S.shiftCutTimer-dt);
+  S.blipTimer=Math.max(0,S.blipTimer-dt);
+  if(S.blipTimer>0&&S.rpm>=S.blipTarget-120)S.blipTimer=0; /* engage at match */
+  S.gulpTimer=Math.max(0,S.gulpTimer-dt);
+  S.smokeDensity=smokeDensityCalc();
+  updateExhaustParticles(dt,prevPop);
   /* exhaust pulses travel faster with rpm and gas temperature */
   var pulseSpeed=dt*(0.5+clamp(S.rpm/P.limiterRpm,0,1)*1.7)*(0.75+clamp(S.exhTemp/900,0,0.6));
   for(var pi=exhaustPulses.length-1;pi>=0;pi--){
@@ -1759,9 +1902,69 @@ function addFloorAndShadow(){
           {texture:"shadow",transparent:true,depthWrite:false,order:-1,
            alpha:function(){return 0.62;}});
 }
+/* ---- Stage 3 dyno cell: merged procedural environment (3 draw calls:
+   cell frame/markings/duct, emissive light rig, roller). No solid walls,
+   so orbiting never puts the camera inside geometry. ---- */
+function addDynoCell(){
+  var cell=new Geo();
+  var dark=[0.55,0.58,0.62],amber=[1.15,0.82,0.30],pale=[0.85,0.88,0.92];
+  function box(x,y,z,sx,sy,sz,col){
+    cell.box(mMul(mTrans(x,y,z),mScale(sx,sy,sz)),col);
+  }
+  /* floor pad + painted markings (just above the floor disc) */
+  box(0,-199,60,1500,5,1500,[0.42,0.45,0.49]);
+  box(0,-195,-640,1420,4,26,amber);box(0,-195,760,1420,4,26,amber);
+  box(-710,-195,60,26,4,1426,amber);box(710,-195,60,26,4,1426,amber);
+  box(0,-195,60,18,4,1400,pale);
+  for(var mz=-520;mz<=640;mz+=160){box(-360,-195,mz,120,4,20,pale);box(360,-195,mz,120,4,20,pale);}
+  /* corner posts + top beams (light-rig frame) */
+  [[-1080,-920],[1080,-920],[-1080,1040],[1080,1040]].forEach(function(c){
+    box(c[0],260,c[1],32,930,32,dark);
+    box(c[0],-188,c[1],150,26,150,dark);
+  });
+  box(0,732,-920,2192,30,30,dark);box(0,732,1040,2192,30,30,dark);
+  box(-1080,732,60,30,30,1990,dark);box(1080,732,60,30,30,1990,dark);
+  box(0,732,60,30,24,1990,dark);
+  /* low side rails */
+  box(-1080,-60,60,20,20,1960,dark);box(1080,-60,60,20,20,1960,dark);
+  /* exhaust extraction duct from the tailpipe area up to the frame */
+  if(P.layout==="inline"){
+    cell.tube([[-370,-100,128],[-520,60,220],[-640,340,320],[-700,610,420]],46,10,[0.7,0.72,0.76]);
+    box(-700,640,420,190,60,190,dark);
+  }else{
+    cell.tube([[0,-56,700],[0,140,830],[0,420,880],[0,610,860]],52,10,[0.7,0.72,0.76]);
+    box(0,640,860,220,60,220,dark);
+  }
+  /* dyno cabinet hint */
+  box(-1240,-40,-420,240,330,420,[0.62,0.66,0.72]);
+  box(-1240,150,-420,260,40,440,dark);
+  addMesh(cell,MAT.dark,{order:-1,visible:function(){return S.showCell;}});
+  var glow=new Geo();
+  [-460,0,460].forEach(function(gx){
+    glow.box(mMul(mTrans(gx,714,60),mScale(260,12,80)),[1,1,1]);
+  });
+  glow.box(mMul(mTrans(0,714,-920),mScale(900,12,54)),[1,1,1]);
+  glow.box(mMul(mTrans(0,714,1040),mScale(900,12,54)),[1,1,1]);
+  addMesh(glow,{c:[0.9,0.93,0.97],metal:0,rough:1},
+    {emissive:function(){return [0.50,0.54,0.60];},
+     visible:function(){return S.showCell&&qualityIdx<3;}});
+  /* roller: one wide drum, rotates with road speed */
+  var roller=new Geo();
+  roller.cyl(mRotZ(Math.PI/2),72,72,680,24,[0.8,0.82,0.86],true,true);
+  for(var ra=0;ra<8;ra++){
+    roller.box(mMul(mRotX(ra*Math.PI/4),mMul(mTrans(0,73,0),mScale(680,7,20))),
+               [0.45,0.47,0.5]);
+  }
+  var rollerZ=P.layout==="inline"?400:470;
+  addMesh(roller,MAT.steel,{visible:function(){return S.showCell;},
+    matrix:function(){
+      return mMul(mTrans(0,-272,rollerZ),mRotX(S.rollerAngle));
+    }});
+}
 function buildEngine(){
   var i,c,st;
   addFloorAndShadow();
+  addDynoCell();
   if(P.layout==="inline"){buildH2R();return;}
 
   /* ---------- shell assemblies: block, heads, pan, covers ----------
@@ -2586,6 +2789,55 @@ function addExhaustPulses(){
       visible:function(){return S.showExhaust&&S.popTimer>0;}
     });
   });
+  /* smoke pool (normal blending) + flame pool (additive): tailpipe
+     effects stay visible in Solid — they are outside the engine */
+  var smokeGeo=new Geo();smokeGeo.sphere(mIdent(),20,10,[1,1,1]);
+  for(var sp2=0;sp2<18;sp2++){
+    (function(slot){
+      addMesh(smokeGeo,{c:[0.62,0.65,0.68],metal:0,rough:1},{
+        transparent:true,depthWrite:false,order:8,
+        alpha:function(){
+          var pt=smokeParticles[slot];if(!pt)return 0;
+          var t=pt.age/pt.life;
+          return pt.alpha*Math.sin(Math.PI*clamp(t,0,1));
+        },
+        matrix:function(){
+          var pt=smokeParticles[slot];
+          if(!pt)return mTrans(0,-9999,0);
+          var sc=pt.size*(0.6+2.4*(pt.age/pt.life));
+          return mMul(mTrans(pt.x,pt.y,pt.z),mScale(sc,sc*0.82,sc));
+        },
+        visible:function(){
+          return S.showExhaust&&!!smokeParticles[slot]&&S.viewMode!=="exploded";
+        }
+      });
+    })(sp2);
+  }
+  for(var fp2=0;fp2<8;fp2++){
+    (function(slot){
+      addMesh(smokeGeo,{c:[1,0.55,0.16],metal:0,rough:1},{
+        transparent:true,additive:true,depthWrite:false,order:9,
+        alpha:function(){
+          var pt=flameParticles[slot];if(!pt)return 0;
+          return pt.alpha*(1-pt.age/pt.life);
+        },
+        emissive:function(){
+          var pt=flameParticles[slot];if(!pt)return [0,0,0];
+          var f=1-pt.age/pt.life;
+          return [f*2.0,f*f*0.85,f*f*f*0.22];
+        },
+        matrix:function(){
+          var pt=flameParticles[slot];
+          if(!pt)return mTrans(0,-9999,0);
+          var sc=pt.size*(1.25-0.75*(pt.age/pt.life));
+          return mMul(mTrans(pt.x,pt.y,pt.z),mScale(sc,sc,sc));
+        },
+        visible:function(){
+          return S.showExhaust&&!!flameParticles[slot]&&S.viewMode!=="exploded";
+        }
+      });
+    })(fp2);
+  }
 }
 
 /* =====================================================================
@@ -3076,11 +3328,13 @@ function initAudio(){
      modeled knock intensity in updateAudio — distinct from exhaust */
   var knockNoise=noise("bandpass",4800,9,filter);
   var knockOsc=osc("sine",6300,0,filter);
+  /* intake gulp on fast throttle opening (demand-rate driven) */
+  var gulp=noise("bandpass",900,1.1,filter);
   AU={master:master,filter:filter,pan:pan,wet:wet,resonance:resonance,
       pulseLfo:pulseLfo,pulseDepth:pulseDepth,pulseGain:pulseGain,
       o1:o1,o2:o2,o3:o3,o4:o4,
       exhNoise:exhNoise,intNoise:intNoise,starter:starter,
-      whine:whine,whine2:whine2,bov:bov,knockNoise:knockNoise,knockOsc:knockOsc};
+      whine:whine,whine2:whine2,bov:bov,knockNoise:knockNoise,knockOsc:knockOsc,gulp:gulp};
 }
 var LISTEN={
   /* eqMul: lowpass scaling · exh/int mix · wet reverb · stereo width */
@@ -3117,7 +3371,8 @@ function updateAudio(){
   if(running&&S.sound){
     gain=(0.10+0.34*load+0.16*S.throttle)*S.volume*slowFade*L.gain*misDip;
     if(S.popTimer>0)gain*=1+1.6*S.popLevel*clamp(S.popTimer/0.3,0,1);
-    if(S.fuelCut)gain*=0.22;
+    if(S.fuelCut)gain*=(P.layout==="inline"?0.34:0.20); /* limiter character */
+    if(S.shiftCutTimer>0)gain*=0.14; /* shift cut silence, then pop */
     if(S.mode==="cranking")gain*=0.35;
   }
   AU.master.gain.setTargetAtTime(gain,t,0.045);
@@ -3161,8 +3416,19 @@ function updateAudio(){
     AU.knockOsc.g.gain.setTargetAtTime(kg*0.35,t,0.03);
     AU.knockOsc.o.frequency.setTargetAtTime(5900+700*clamp(S.knock,0,1),t,0.05);
   }
-  AU.starter.g.gain.setTargetAtTime(S.mode==="cranking"&&S.sound?0.16*S.volume:0,t,0.03);
-  AU.starter.o.frequency.setTargetAtTime(70+S.rpm*0.16,t,0.03);
+  /* starter character: pitch/gain wobble at compression-pulse rate */
+  var crankPulse=Math.sin(S.theta*DEG*P.cylCount/2);
+  AU.starter.g.gain.setTargetAtTime(
+    S.mode==="cranking"&&S.sound?(0.13+0.05*crankPulse)*S.volume:0,t,0.02);
+  AU.starter.o.frequency.setTargetAtTime(
+    62+S.rpm*0.14+crankPulse*7,t,0.02);
+  if(AU.gulp){
+    var gg=(running&&S.sound&&S.gulpTimer>0)
+      ?0.30*clamp(S.gulpTimer/0.18,0,1)*S.volume*S.intLevel*L.int:0;
+    AU.gulp.g.gain.setTargetAtTime(gg,t,0.015);
+    AU.gulp.f.frequency.setTargetAtTime(
+      620+1500*(1-clamp(S.gulpTimer/0.18,0,1)),t,0.02);
+  }
 }
 
 /* =====================================================================
@@ -3189,14 +3455,73 @@ function toggleStart(){
 }
 $("startBtn").addEventListener("click",toggleStart);
 
-var thrBtn=$("throttleBtn");
-function holdOn(e){e.preventDefault();initAudio();S.holdThrottle=true;thrBtn.classList.add("held");}
-function holdOff(){S.holdThrottle=false;thrBtn.classList.remove("held");}
-thrBtn.addEventListener("pointerdown",holdOn);
-thrBtn.addEventListener("pointerup",holdOff);
-thrBtn.addEventListener("pointerleave",holdOff);
-thrBtn.addEventListener("pointercancel",holdOff);
-thrBtn.addEventListener("contextmenu",function(e){e.preventDefault();});
+/* ---- Stage 3 pedal: press/drag travel, spring return on release.
+   Pointer capture per pointerId, so a second thumb can shift gears
+   while the pedal stays down (multi-touch). ---- */
+var pedalEl=$("pedal");
+function pedalTravelFromEvent(e){
+  var r=pedalEl.getBoundingClientRect();
+  return clamp(1-(e.clientY-r.top)/Math.max(r.height,1),0,1);
+}
+pedalEl.addEventListener("pointerdown",function(e){
+  e.preventDefault();initAudio();cancelScenario();
+  S.pedalPointerId=e.pointerId;S.pedalHeld=true;
+  S.pedalTravel=Math.max(pedalTravelFromEvent(e),0.55); /* a tap is a real press */
+  try{pedalEl.setPointerCapture(e.pointerId);}catch(err){}
+  pedalEl.classList.add("held");
+});
+pedalEl.addEventListener("pointermove",function(e){
+  if(S.pedalHeld&&e.pointerId===S.pedalPointerId)
+    S.pedalTravel=pedalTravelFromEvent(e);
+});
+function pedalRelease(e){
+  if(e.pointerId!==S.pedalPointerId)return;
+  S.pedalHeld=false;S.pedalPointerId=null;S.pedalTravel=0;
+  pedalEl.classList.remove("held");
+}
+pedalEl.addEventListener("pointerup",pedalRelease);
+pedalEl.addEventListener("pointercancel",pedalRelease);
+pedalEl.addEventListener("contextmenu",function(e){e.preventDefault();});
+function syncPedalUI(){
+  var pct=Math.round(pedalCurve(S.pedalValue)*100);
+  $("pedalFill").style.height=pct+"%";
+  $("pedalPct").textContent=pct+"%";
+  pedalEl.setAttribute("aria-valuenow",pct);
+}
+/* ---- gear requests: one path for buttons / keys / gamepad.
+   Road speed is conserved across a shift (rpm rescales by ratio);
+   upshift at load gets a fuel/ignition cut + exhaust pop, downshift
+   gets a clutch-in auto-blip to the ratio-matched rpm. ---- */
+function requestGear(i){
+  i=clamp(i,0,GEARS.length-1);
+  if(i===S.gear)return false;
+  if(typeof CH!=="undefined"&&CH.active==="launch"&&CH.launch){
+    /* challenge fairness: only +1 upshifts, only once locked in gear */
+    if(CH.launch.phase!=="locked"||i!==CH.launch.gear+1)return false;
+  }
+  if(S.scenario)cancelScenario();
+  var old=S.gear,oldRatio=GEARS[old].ratio,newRatio=GEARS[i].ratio;
+  S.lastShiftRpm=Math.round(S.rpm);S.lastShiftFrom=old;
+  if(S.mode==="running"&&oldRatio&&newRatio&&!S.clutchActive){
+    if(i>old){
+      S.rpm*=newRatio/oldRatio;
+      if(S.throttle>0.35&&S.lastShiftRpm>2500){
+        S.shiftCutTimer=P.shiftCut;
+        S.popTimer=Math.max(S.popTimer,0.18);
+        S.popLevel=Math.max(S.popLevel,0.55+0.45*S.throttle);
+      }
+    }else{
+      var target=blipTargetRpm(S.rpm,oldRatio,newRatio);
+      if(S.rpm>1500&&target>S.rpm+150){
+        S.blipTarget=target;S.blipTimer=0.34;
+        S.blipRoadKmh=S.rpm/60/(oldRatio*P.finalDrive)*2*Math.PI*P.wheelR*3.6;
+      }else S.rpm=target;
+    }
+  }
+  S.gear=i;
+  syncGearUI(true);
+  return true;
+}
 $("thrSlider").addEventListener("input",function(e){
   S.sliderThrottle=e.target.value/100;
 });
@@ -3210,11 +3535,7 @@ function buildGearUI(){
     b.textContent=g.name;b.dataset.gear=i;
     if(i===S.gear)b.classList.add("on");
     b.setAttribute("aria-label",i===0?"Neutral":"Gear "+g.name);
-    b.addEventListener("click",function(){
-      S.gear=i;
-      gearSeg.querySelectorAll("button").forEach(function(x){x.classList.remove("on");});
-      b.classList.add("on");
-    });
+    b.addEventListener("click",function(){requestGear(i);});
     gearSeg.appendChild(b);
   });
 }
@@ -3287,6 +3608,7 @@ $("exhaustBtn").addEventListener("click",function(){
 });
 var camGoal=null;
 $("viewBtn").addEventListener("click",function(){
+  if(S.cinematic)setCinematic(false);
   viewIdx=(viewIdx+1)%VIEWS.length;
   var v=VIEWS[viewIdx];
   camGoal={yaw:v.yaw,pitch:v.pitch,dist:v.dist*P.camDist/1560};
@@ -3356,10 +3678,22 @@ function buildCylUI(){
 buildCylUI();
 
 /* ---------- scenarios, Fault Lab, listening, inspector, snapshot ---------- */
-function syncGearUI(){
+function syncGearUI(flash){
   gearSeg.querySelectorAll("button").forEach(function(x,i){
     x.classList.toggle("on",i===S.gear);
+    if(flash&&i===S.gear){
+      x.classList.remove("flash");void x.offsetWidth;x.classList.add("flash");
+      setTimeout(function(){x.classList.remove("flash");},460);
+    }
   });
+  var gi=$("gearIndicator");
+  if(gi){
+    gi.innerHTML=GEARS[S.gear].name+"<small>GEAR</small>";
+    if(flash){
+      gi.classList.add("flash");
+      setTimeout(function(){gi.classList.remove("flash");},460);
+    }
+  }
 }
 function syncListenUI(){
   $("listenSeg").querySelectorAll("button").forEach(function(b){
@@ -3742,6 +4076,8 @@ function restoreState(sv){
   S.intakeLeak=sv.intakeLeak;S.sparkRetard=sv.sparkRetard;
   S.damage=sv.damage;S.knockPull=0;S.knock=0;
   S.gear=sv.gear;S.sliderThrottle=sv.sliderThrottle;S.holdThrottle=false;
+  S.pedalValue=0;S.keyThrottle=0;S.gamepadThrottle=0;
+  S.shiftCutTimer=0;S.blipTimer=0;syncPedalUI();
   $("thrSlider").value=Math.round(sv.sliderThrottle*100);
   S.scenario=null;S.scenarioThrottle=0;S.clutchActive=false;S.clutchEngage=0;
   S.launchPhase="";
@@ -3976,7 +4312,7 @@ function startLaunchChallenge(){
   CH.launch={phase:"idle",target:launchTarget(),shifts:[],limiterT:0,
              reaction:0,pressAt:0,greenAt:0,gear:0};
   chalStatus("<b>Launch &amp; Shift</b> — Arm, wait for green, then hold throttle "+
-    "(Hold button / W / Space) and shift up (Shift + button, gear buttons or ↑) "+
+    "(pedal / W / Space / gamepad RT) and shift up (Shift + button, gear buttons, ↑ or RB) "+
     "near "+Math.round(P.limiterRpm*0.96).toLocaleString("en-US")+" rpm to "+
     CH.launch.target+" km/h. Score: reaction 250 · run time 450 · shift points 300, "+
     "minus limiter abuse. False start voids the run. Pause/slow-motion locked; "+
@@ -4003,6 +4339,8 @@ function armLaunch(){
   if(S.scenario)endScenario();
   S.mode="running";S.catchFactor=1;S.gear=0;S.rpm=P.launchRpm;
   S.sliderThrottle=0;$("thrSlider").value=0;S.holdThrottle=false;
+  S.pedalValue=0;S.keyThrottle=0;S.gamepadThrottle=0;
+  S.shiftCutTimer=0;S.blipTimer=0;
   S.clutchActive=false;S.clutchEngage=0;S.launchSpeed=0;S.roadKmh=0;
   S.coolTemp=Math.max(S.coolTemp,88);S.oilTemp=Math.max(S.oilTemp,95);
   CH.launch.phase="staging";
@@ -4041,7 +4379,7 @@ function challengeFrame(now,dtReal){
   }
   if(CH.active!=="launch"||!CH.launch)return;
   var L=CH.launch;
-  var playerThrottle=S.holdThrottle||S.sliderThrottle>0.5;
+  var playerThrottle=manualDemand()>0.5;
   if(L.phase==="staging"){
     if(S.gear!==0){S.gear=0;syncGearUI();} /* neutral until the launch */
     /* launch control holds revs; player throttle = false start */
@@ -4087,9 +4425,9 @@ function challengeFrame(now,dtReal){
     }else{
       if(S.gear!==L.gear){
         if(S.gear===L.gear+1&&S.gear<GEARS.length){
-          /* upshift: road speed conserved, rpm rescales by ratio */
-          L.shifts.push(Math.round(S.rpm));
-          S.rpm*=GEARS[S.gear].ratio/GEARS[L.gear].ratio;
+          /* requestGear already conserved road speed + applied the
+             shift cut; record the pre-shift rpm it captured */
+          L.shifts.push(S.lastShiftRpm||Math.round(S.rpm));
           L.gear=S.gear;
           setLamps("green","Shifted at "+
             L.shifts[L.shifts.length-1].toLocaleString("en-US")+" rpm — gear "+GEARS[L.gear].name);
@@ -4180,9 +4518,7 @@ $("clearABtn").addEventListener("click",function(){
   drawChart();updateTelemetry();
 });
 /* manual input cancels any scenario */
-["pointerdown"].forEach(function(ev){
-  thrBtn.addEventListener(ev,function(){cancelScenario();});
-});
+/* pedal pointerdown cancels scenarios in its own handler */
 $("thrSlider").addEventListener("input",function(){cancelScenario();});
 gearSeg.addEventListener("click",function(){cancelScenario();});
 $("startBtn").addEventListener("click",function(){cancelScenario();});
@@ -4342,7 +4678,8 @@ $("snapshotBtn").addEventListener("click",function(){
 function setupCode(){
   var st={e:S.engine,v:S.viewMode,g:S.gear,l:S.listen,c:S.selected,
           m:S.misfireOn?S.misfireCyl:0,k:Math.round(S.intakeLeak*100),
-          r:S.sparkRetard,p:S.scenario||"",t:tuneToArray()};
+          r:S.sparkRetard,p:S.scenario||"",t:tuneToArray(),
+          f:[S.showCell?1:0,S.cinematic?1:0,S.haptics?1:0]};
   return "#setup="+btoa(JSON.stringify(st));
 }
 $("setupBtn").addEventListener("click",function(){
@@ -4373,6 +4710,13 @@ function applySetupFromHash(){
     if(typeof st.k==="number")S.intakeLeak=clamp(st.k,0,100)/100;
     if(typeof st.r==="number")S.sparkRetard=clamp(st.r,0,15);
     if(st.t)tuneFromArray(st.t);
+    if(st.f&&st.f.length===3){
+      S.showCell=!!st.f[0];$("cellBtn").classList.toggle("on",S.showCell);
+      setCinematic(!!st.f[1]);
+      S.haptics=!!st.f[2];
+      $("hapticsBtn").textContent=S.haptics?"Haptics on":"Haptics off";
+      $("hapticsBtn").classList.toggle("on",S.haptics);
+    }
     syncFaultUI();syncTuneUI();
     /* scenario last: startScenario sets mode/gear itself. No initAudio
        here — sound stays gesture-gated; updateTelemetry syncs the
@@ -4401,7 +4745,10 @@ function switchEngine(id){
   /* clean state: off, neutral, no throttle, faults cleared, A cleared */
   S.mode="off";S.rpm=0;S.theta=20;S.gear=0;
   S.throttle=0;S.throttleTarget=0;S.sliderThrottle=0;S.holdThrottle=false;
-  $("thrSlider").value=0;
+  S.pedalValue=0;S.pedalTravel=0;S.pedalHeld=false;S.keyThrottle=0;
+  S.keyHeld=false;S.gamepadThrottle=0;S.shiftCutTimer=0;S.blipTimer=0;
+  smokeParticles.length=0;flameParticles.length=0;exhaustPulses.length=0;
+  $("thrSlider").value=0;syncPedalUI();
   S.selected=1;S.isolateCyl=0;S.flashCyl=1;S.flash=0;
   S.misfireOn=false;S.misfireCyl=P.cylCount===4?2:5;
   S.intakeLeak=0;S.sparkRetard=0;S.fuelCut=false;S.catchFactor=0;
@@ -4429,7 +4776,7 @@ function switchEngine(id){
   /* tune disclosure appended in modelNote assignment below */
   $("engineSub").textContent=P.sub;
   $("specLine").innerHTML=P.spec;
-  $("modelNote").innerHTML=P.modelNote+TUNE_NOTE;
+  $("modelNote").innerHTML=P.modelNote+TUNE_NOTE+FEEL_NOTE;
   $("gl").setAttribute("aria-label",P.layout==="inline"
     ?"Interactive 3D cutaway of a supercharged inline-four motorcycle engine"
     :"Interactive 3D cutaway of a 60 degree V12 engine");
@@ -4456,22 +4803,126 @@ document.querySelectorAll("#engineSeg button").forEach(function(b){
 
 /* keyboard */
 window.addEventListener("keydown",function(e){
+  var tag=(e.target&&e.target.tagName)||"";
+  if(tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA")return;
   if(e.code==="Space"||e.code==="KeyW"){
     e.preventDefault();
-    if(!e.repeat){initAudio();S.holdThrottle=true;thrBtn.classList.add("held");}
+    if(!e.repeat){initAudio();cancelScenario();S.keyHeld=true;}
   }else if(e.code==="KeyS"&&!e.repeat)toggleStart();
   else if(e.code==="KeyP"&&!e.repeat)setPaused(!S.paused);
   else if(e.code==="KeyC"&&!e.repeat)cycleViewMode();
-  else if(e.code==="ArrowUp"){e.preventDefault();shiftGear(1);}
-  else if(e.code==="ArrowDown"){e.preventDefault();shiftGear(-1);}
+  else if((e.code==="ArrowUp"||e.code==="KeyE")&&!e.repeat){e.preventDefault();shiftGear(1);}
+  else if((e.code==="ArrowDown"||e.code==="KeyQ")&&!e.repeat){e.preventDefault();shiftGear(-1);}
 });
 window.addEventListener("keyup",function(e){
-  if(e.code==="Space"||e.code==="KeyW")holdOff();
+  if(e.code==="Space"||e.code==="KeyW")S.keyHeld=false;
 });
-function shiftGear(d){
-  var g=clamp(S.gear+d,0,GEARS.length-1);
-  gearSeg.querySelectorAll("button")[g].click();
+window.addEventListener("blur",function(){S.keyHeld=false;});
+function shiftGear(d){return requestGear(S.gear+d);}
+
+/* ---- Stage 3 feel loop: pedal spring, keyboard ramp, gamepad,
+   haptics. Runs on real time (input feel is not slow-motion scaled);
+   timed challenges stay real-clock exactly as before. ---- */
+var padPrevButtons=[],padPrevThrottle=0,prevManualDemand=0;
+var lastHapticAt=0,lastKnockHapticAt=0;
+function hapticPulse(pattern){
+  if(!S.haptics||!navigator.vibrate)return false;
+  try{navigator.vibrate(pattern);}catch(e){return false;}
+  S.hapticCount++;
+  return true;
 }
+function pollGamepad(dt){
+  var pads=navigator.getGamepads?navigator.getGamepads():[];
+  var gp=null;
+  for(var i=0;i<pads.length;i++)if(pads[i]&&pads[i].connected){gp=pads[i];break;}
+  if(!gp){S.gamepadThrottle=0;padPrevButtons=[];return;}
+  if(!S.gamepadSeen){
+    S.gamepadSeen=true;
+    $("padStatus").textContent="gamepad: "+String(gp.id||"connected").slice(0,34);
+  }
+  var rt=gp.buttons[7]?gp.buttons[7].value:0;       /* right trigger */
+  var aBtn=gp.buttons[0]&&gp.buttons[0].pressed;    /* A = full throttle */
+  var raw=aBtn?1:rt;
+  S.gamepadThrottle=raw<0.08?0:pedalCurve((raw-0.08)/0.92);
+  if(S.gamepadThrottle>0.12&&padPrevThrottle<=0.12){initAudio();cancelScenario();}
+  padPrevThrottle=S.gamepadThrottle;
+  function edge(idx){
+    var now=!!(gp.buttons[idx]&&gp.buttons[idx].pressed);
+    var was=!!padPrevButtons[idx];
+    padPrevButtons[idx]=now;
+    return now&&!was;
+  }
+  if(edge(5))shiftGear(1);        /* RB upshift */
+  if(edge(4))shiftGear(-1);       /* LB downshift */
+  if(edge(9))toggleStart();       /* Start */
+  if(edge(3))cycleViewMode();     /* Y */
+}
+function updateFeel(dt){
+  if(dt<=0)return;
+  /* pedal: fast attack toward travel, spring return on release */
+  S.pedalValue=springStep(S.pedalValue,S.pedalHeld?S.pedalTravel:0,dt,
+                          S.pedalHeld?0.025:0.055);
+  if(!S.pedalHeld&&S.pedalValue<0.002)S.pedalValue=0;
+  /* keyboard: ramp up like a pressed pedal, spring back on release */
+  if(S.keyHeld)S.keyThrottle=clamp(S.keyThrottle+dt*3.2,0,1);
+  else{
+    S.keyThrottle=springStep(S.keyThrottle,0,dt,0.07);
+    if(S.keyThrottle<0.002)S.keyThrottle=0;
+  }
+  pollGamepad(dt);
+  var demand=manualDemand();
+  S.holdThrottle=demand>0.5;
+  if((demand-prevManualDemand)/dt>2.4&&demand>0.25)S.gulpTimer=0.18;
+  prevManualDemand=demand;
+  syncPedalUI();
+  /* roller follows road speed */
+  if(S.showCell)S.rollerAngle=(S.rollerAngle+
+    (S.roadKmh/3.6)/0.072*dt)%(2*Math.PI);
+  /* haptics: opt-in, rate-limited, firing-synced at idle/low rpm */
+  if(S.haptics&&S.mode==="running"){
+    var now=performance.now();
+    /* grouped firing shake: individual pulses at idle are 40-85 Hz,
+       far above what a vibration motor can articulate, so the rate
+       follows crank speed grouped to a tactile 4-11 Hz at low rpm */
+    var shakeHz=clamp(S.rpm/120,4,11);
+    if(S.fuelCut&&!S.prevFuelCut&&now-lastHapticAt>300){
+      if(hapticPulse([18,26,18]))lastHapticAt=now;
+    }else if(S.knock>0.4&&now-lastKnockHapticAt>260){
+      if(hapticPulse(26))lastKnockHapticAt=now;
+    }else if(S.rpm>300&&S.rpm<2600&&now-lastHapticAt>=1000/shakeHz){
+      var dur=Math.round((9+9*clamp(S.dpMax/P.dpRef,0,1))*(0.7+0.5*S.throttle));
+      if(hapticPulse(dur))lastHapticAt=now;
+    }
+  }
+  S.prevFuelCut=S.fuelCut;
+}
+function setCinematic(on){
+  S.cinematic=on;
+  var b=$("cineBtn");
+  b.textContent=on?"Cinematic cam on":"Cinematic cam";
+  b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);
+}
+$("hapticsBtn").addEventListener("click",function(){
+  S.haptics=!S.haptics;
+  this.textContent=S.haptics?"Haptics on":"Haptics off";
+  this.classList.toggle("on",S.haptics);
+  this.setAttribute("aria-pressed",S.haptics);
+  if(S.haptics)hapticPulse(14); /* confirmation buzz; unsupported = silent */
+});
+$("cellBtn").addEventListener("click",function(){
+  S.showCell=!S.showCell;
+  this.classList.toggle("on",S.showCell);
+  this.setAttribute("aria-pressed",S.showCell);
+});
+$("cineBtn").addEventListener("click",function(){setCinematic(!S.cinematic);});
+window.addEventListener("gamepadconnected",function(e){
+  S.gamepadSeen=true;
+  $("padStatus").textContent="gamepad: "+String(e.gamepad.id||"connected").slice(0,34);
+});
+window.addEventListener("gamepaddisconnected",function(){
+  S.gamepadSeen=false;S.gamepadThrottle=0;
+  $("padStatus").textContent="gamepad: none";
+});
 
 /* orbit / zoom (touch + mouse) */
 var pointers={},pinchDist=0;
@@ -4479,6 +4930,7 @@ canvas.addEventListener("pointerdown",function(e){
   canvas.setPointerCapture(e.pointerId);
   pointers[e.pointerId]={x:e.clientX,y:e.clientY};
   camGoal=null;
+  if(S.cinematic)setCinematic(false); /* user takes the camera back */
 });
 canvas.addEventListener("pointermove",function(e){
   var p=pointers[e.pointerId];
@@ -4507,7 +4959,7 @@ var lastWinW=window.innerWidth;
 window.addEventListener("resize",function(){
   resize();
   if(lastWinW>900&&window.innerWidth<=900)
-    ["grpRun","grpView","grpSound","grpTune","grpChallenges"].forEach(function(id){$(id).open=false;});
+    ["grpRun","grpView","grpSound","grpTune","grpChallenges","grpFeel"].forEach(function(id){$(id).open=false;});
   lastWinW=window.innerWidth;
 });
 if(window.ResizeObserver)new ResizeObserver(resize).observe($("view"));
@@ -4799,6 +5251,8 @@ function updateTelemetry(){
     " · textures "+Object.keys(textures).filter(function(k){return textures[k];}).length+
     " · cycle window "+fmt(S.cycleAngleDeg)+"°/720°"+
     " · chart table "+sweep.n+" pts @"+sweep.stepDeg+"° (cached)"+
+    " · particles "+(smokeParticles.length+flameParticles.length)+"/"+
+    particleCapForQuality(qualityIdx)+" · cell "+(S.showCell?"on":"off")+
     (P.supercharged?" · plenum "+fmt(plenumPressure(S.rpm))+" kPa abs":"");
   var badge=$("stateBadge");
   var label={off:"ENGINE OFF",cranking:"CRANKING",running:"RUNNING",stopping:"STOPPING"}[S.mode];
@@ -4991,6 +5445,44 @@ function selfTests(){
       " · diagnosis correct "+diagFast.score+" > wrong cylinder "+
       diagWrongCyl.score+" > wrong fault 0 (deterministic)");
   })();
+  /* Stage 3 feel invariants: pedal curve/spring, shift math, limiter
+     bands, particle caps, smoke sources. Pure functions only — the
+     live paths are exercised in the browser harness. */
+  (function feelTests(){
+    var curveOk=pedalCurve(0)===0&&pedalCurve(1)===1
+      &&pedalCurve(0.5)<0.5&&pedalCurve(0.25)<pedalCurve(0.5);
+    var v=1,t=0;
+    while(v>0.01&&t<2){v=springStep(v,0,1/240,0.055);t+=1/240;}
+    var springOk=t>0.15&&t<0.45;
+    lines.push((curveOk&&springOk?"✓":"✗ FAILED")+" pedal: travel^1.15 curve "+
+      "(50% travel = "+Math.round(pedalCurve(0.5)*100)+"% demand) · spring "+
+      "return to <1% in "+Math.round(t*1000)+" ms");
+    applyEngineParams("v12");
+    var blip=blipTargetRpm(4000,GEARS[3].ratio,GEARS[2].ratio);
+    var blipExpect=4000*GEARS[2].ratio/GEARS[3].ratio;
+    var shiftOk=Math.abs(blip-blipExpect)<1
+      &&ENGINES.v12.shiftCut===0.09&&ENGINES.h2r.shiftCut===0.055
+      &&ENGINES.v12.limiterBand===220&&ENGINES.h2r.limiterBand===300;
+    lines.push((shiftOk?"✓":"✗ FAILED")+" shift feel: V12 3→2 blip target "+
+      Math.round(blip)+" rpm from 4,000 (ratio-matched) · cut 90/55 ms · "+
+      "limiter bands 220/300 rpm");
+    var caps=[0,1,2,3].map(particleCapForQuality);
+    var savedMode=S.mode,savedCool=S.coolTemp,savedMis=S.misfireOn,
+        savedDmg3=S.damage,savedKnock=S.knock,savedThr=S.throttle,
+        savedRpm=S.rpm,savedLeak=S.intakeLeak;
+    S.mode="running";S.coolTemp=90;S.misfireOn=false;S.damage=0;
+    S.knock=0;S.throttle=0.6;S.rpm=4000;S.intakeLeak=0;
+    var cleanSmoke=smokeDensityCalc();
+    S.coolTemp=20;var coldSmoke=smokeDensityCalc();
+    S.coolTemp=90;S.misfireOn=true;var misSmoke=smokeDensityCalc();
+    S.mode=savedMode;S.coolTemp=savedCool;S.misfireOn=savedMis;
+    S.damage=savedDmg3;S.knock=savedKnock;S.throttle=savedThr;
+    S.rpm=savedRpm;S.intakeLeak=savedLeak;
+    var smokeOk=cleanSmoke===0&&coldSmoke>0.25&&misSmoke>=0.35;
+    lines.push((smokeOk?"✓":"✗ FAILED")+" exhaust particles: smoke density "+
+      "warm/healthy "+cleanSmoke.toFixed(2)+" · cold "+coldSmoke.toFixed(2)+
+      " · misfire "+misSmoke.toFixed(2)+" · caps by quality "+caps.join("/"));
+  })();
   applyEngineParams(current);
   $("selfTest").innerHTML=lines.join("<br>");
   if(window.console)console.info("[Engine Lab self-test]\n"+lines.join("\n"));
@@ -5007,6 +5499,13 @@ function frame(now){
   var dtReal=Math.min((now-lastT)/1000,0.05);
   lastT=now;
   if(dtReal>0)frameMsEMA=frameMsEMA*0.92+dtReal*1000*0.08;
+  updateFeel(dtReal);
+  if(S.cinematic&&Object.keys(pointers).length===0){
+    cam.yaw+=dtReal*0.075;
+    cam.pitch=0.34+0.10*Math.sin(now*0.00013);
+    cam.dist+=(P.camDist*1.08-cam.dist)*Math.min(1,dtReal*0.6);
+    camGoal=null;
+  }
   if(!S.paused)stepSim(dtReal*S.speed);
   if(typeof challengeFrame==="function")challengeFrame(now,dtReal);
   if(P.supercharged&&!S.paused)
@@ -5069,7 +5568,7 @@ if(!glOk)gl=null;
 if(window.innerWidth>900){
   ["grpRun","grpView","grpSound"].forEach(function(id){$(id).open=true;});
 }
-$("modelNote").innerHTML=P.modelNote+TUNE_NOTE;
+$("modelNote").innerHTML=P.modelNote+TUNE_NOTE+FEEL_NOTE;
 syncTuneUI();
 applySetupFromHash();
 refreshSweeps();

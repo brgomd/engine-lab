@@ -90,6 +90,12 @@ sound is driven by the same simulation state, for both engines:
   H2R the same fault costs about 24%. On the H2R an intake leak becomes
   a boost leak. Freeze the healthy curves first with **Freeze A** and watch
   the faulty ones diverge, with Δ torque and Δ IMEP readouts.
+- **Driving it** — a spring-return throttle pedal (multi-touch, so you can
+  shift while holding it), keyboard and gamepad input, upshift ignition
+  cut with an exhaust pop, downshift auto-blip matched to the gear ratios,
+  a per-engine limiter character, opt-in haptics, and a procedural dyno
+  cell with cinematic camera. Tailpipe smoke and flame come from the
+  model state — cold, misfire, damage and overrun — not from decoration.
 - **Scenarios** — Cold Start, Dyno Pull, Launch Control and Tunnel Pull,
   adapted per engine. Any manual input interrupts a scenario.
 - **Listening positions** — Cabin/Rider, Engine Bay, Exhaust and Tunnel,
