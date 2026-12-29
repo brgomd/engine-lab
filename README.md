@@ -77,6 +77,13 @@ sound is driven by the same simulation state, for both engines:
   with ECU timing pull and accumulating damage until you repair it. Stock
   tune reproduces the factory calibration exactly; presets (Stock, Stage 1,
   Track) and a live dyno readout against stock show what your build gains.
+- **Challenges** — Dyno King (hit 800 CV / 360 hp inside knock, exhaust
+  temperature and damage gates), Fault Diagnosis (a hidden fault you find
+  by ear, chart and firing ring while the Fault Lab is locked away), Launch
+  & Shift (reaction, clutch launch and scored upshifts), and a Daily
+  Challenge seeded by date so everyone gets the same one. Scores produce a
+  copyable code friends can paste and verify; personal bests are kept
+  locally.
 - **Fault Lab** — inject a misfire, an intake leak or spark retard. Each
   fault acts on the gas model, so it shows up everywhere at once. A
   misfire costs the V12 about 8.3% of mean torque; on the four-cylinder

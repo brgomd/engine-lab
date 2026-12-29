@@ -152,7 +152,7 @@
   #inspectLive{font-size:12px;color:#f2c66d;line-height:1.6}
   #inspectClose{position:absolute;right:4px;top:4px;background:none;border:0;color:#8b95a1;
     min-height:30px;width:30px;cursor:pointer;font-size:15px}
-  details.ctlGroup{border:1px solid #232a32;border-radius:4px;background:#0e1114;max-width:100%}
+  details.ctlGroup{border:1px solid #232a32;border-radius:4px;background:#0e1114;max-width:100%;min-width:0}
   details.ctlGroup .seg{flex-wrap:wrap;max-width:100%}
   details.ctlGroup summary{cursor:pointer;list-style:none;padding:0 11px;height:42px;display:flex;align-items:center;
     font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#93a0ad;font-weight:600;user-select:none}
@@ -169,7 +169,7 @@
   #damageBadge{background:#2a1210;border:1px solid #7a2d2d;color:#f0a8a0}
   #knockBadge.on,#damageBadge.on{display:block}
   #statusRow{flex-wrap:wrap}
-  #grpTune[open]{flex:1 1 100%;min-width:0}
+  #grpTune[open]{flex:1 0 100%;min-width:0}
   .tuneBody{flex-direction:column;align-items:stretch!important;min-width:0;width:100%}
   #grpTune .tuneBody{max-height:52dvh;overflow-y:auto}
   .tunePresets{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -185,6 +185,55 @@
   #damageBarWrap{height:7px;background:#1a1f24;border:1px solid #2a323b;border-radius:3px;
     overflow:hidden;margin-top:5px;display:none}
   #damageBar{height:100%;width:0;background:linear-gradient(90deg,#c99a2e,#b03a30)}
+  /* Challenges */
+  #grpChallenges[open]{flex:1 0 100%;min-width:0}
+  .chalBody{flex-direction:column;align-items:stretch!important;min-width:0;width:100%}
+  #grpChallenges .chalBody{max-height:56dvh;overflow-y:auto}
+  .chalGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .chalGrid button{min-width:0;background:#171d23;border:1px solid #2a323b;border-radius:4px;color:#d7dce1;
+    min-height:44px;padding:6px 8px;cursor:pointer;text-align:left;font-size:12.5px;font-weight:600}
+  .chalGrid button small{display:block;color:#77828f;font-weight:400;font-size:10.5px;margin-top:1px;line-height:1.35}
+  .chalGrid button small.best{color:#c99a2e}
+  .chalGrid button:hover{background:#1d242c}
+  .chalGrid button.on{background:#33270f;border-color:#8a6a24;color:#f2c66d}
+  #chalStatus{margin-top:7px;font-size:12px;color:#c9d1d9;line-height:1.55;min-height:18px}
+  #chalStatus b{color:#f2c66d}
+  #chalActions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px}
+  #chalActions:empty{display:none}
+  .chalBtn{background:#26313c;border:1px solid #46617c;border-radius:4px;color:#cfe5f7;
+    min-height:38px;padding:0 14px;cursor:pointer;font-size:12.5px;font-weight:700}
+  .chalBtn:hover{background:#2e3c4a}
+  .chalBtn.warn{background:#3a2a10;border-color:#8a6a24;color:#f2c66d}
+  .chalBtn:disabled{opacity:.38;cursor:default}
+  #launchLights{display:none;gap:8px;align-items:center;margin-top:8px}
+  #launchLights.on{display:flex}
+  #launchLights .lamp{width:26px;height:26px;border-radius:50%;background:#1a1f24;
+    border:2px solid #2a323b}
+  #launchLights .lamp.amber{background:#e8a33d;border-color:#c99a2e}
+  #launchLights .lamp.green{background:#3fae5a;border-color:#2e7d46}
+  #launchLights .lamp.red{background:#b03a30;border-color:#8a2a24}
+  #launchLights span{font-size:12px;color:#9fb0bf}
+  #diagAnswers{display:none;margin-top:8px}
+  #diagAnswers.on{display:block}
+  #diagAnswers .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+  #diagAnswers select{background:#141920;border:1px solid #2a323b;border-radius:3px;
+    height:38px;min-height:38px;padding:0 6px;color:#d7dce1}
+  .ansBtn{background:#171d23;border:1px solid #2a323b;border-radius:4px;color:#d7dce1;
+    min-height:38px;padding:0 12px;cursor:pointer;font-size:12.5px;font-weight:600}
+  .ansBtn.on{background:#26313c;border-color:#46617c;color:#cfe5f7}
+  #chalResult{margin-top:7px;font-size:12px;color:#9fb0bf;line-height:1.6}
+  #chalResult:empty{display:none}
+  #chalResult .score{font-size:20px;font-weight:700;color:#f2c66d}
+  #chalResult .pass{color:#7fd08f;font-weight:700}
+  #chalResult .fail{color:#f0a8a0;font-weight:700}
+  .scoreCodeRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .scoreCodeRow code{background:#0b0e11;border:1px solid #232a32;border-radius:3px;
+    padding:6px 8px;font-size:11px;color:#cfe5f7;overflow-wrap:anywhere;flex:1 1 140px;min-width:0}
+  .scoreCodeRow input{background:#0b0e11;border:1px solid #232a32;border-radius:3px;color:#d7dce1;
+    height:36px;min-height:36px;padding:0 8px;font-size:11.5px;flex:1 1 140px;min-width:0}
+  #chalBests{margin-top:7px;font-size:11.5px;color:#77828f;line-height:1.55;overflow-wrap:anywhere}
+  #chalStatus,#chalResult{overflow-wrap:anywhere}
+  @media (max-width:820px){.chalGrid{grid-template-columns:1fr 1fr}}
   @media (max-width:820px){#tuneGrid{grid-template-columns:1fr}
     .tuneBody{min-width:0}.tuneRow label{flex-basis:112px}}
 
@@ -391,6 +440,37 @@
     <div id="tuneGrid"></div>
     <div id="tuneReadout" class="mono"></div>
     <div id="damageBarWrap"><div id="damageBar"></div></div>
+  </div></details>
+  <details class="ctlGroup" id="grpChallenges"><summary>Challenges</summary><div class="ctlBody chalBody">
+    <div class="chalGrid" role="group" aria-label="Challenge selector">
+      <button data-chal="dyno">Dyno King<small id="chalDescDyno">build to a power target inside EGT / knock limits</small><small class="best" id="bestDyno"></small></button>
+      <button data-chal="diag">Fault Diagnosis<small>hidden fault — find it by ear, chart and telemetry</small><small class="best" id="bestDiag"></small></button>
+      <button data-chal="launch">Launch &amp; Shift<small id="chalDescLaunch">reaction, launch and shift points, scored</small><small class="best" id="bestLaunch"></small></button>
+      <button data-chal="daily">Daily Challenge<small id="chalDescDaily">same seeded challenge for everyone today (UTC)</small><small class="best" id="bestDaily"></small></button>
+    </div>
+    <div id="chalStatus" class="mono">Pick a challenge. Scores are 0–1000 and computed from the model, not from animation. Exiting a challenge restores your previous tune, faults and damage.</div>
+    <div id="launchLights"><div class="lamp" id="lamp1"></div><div class="lamp" id="lamp2"></div><div class="lamp" id="lamp3"></div><span id="lampText"></span></div>
+    <div id="chalActions"></div>
+    <div id="diagAnswers">
+      <div style="font-size:12px;color:#8b95a1">Your diagnosis:</div>
+      <div class="row" role="group" aria-label="Fault type answer">
+        <button class="ansBtn" data-ans="misfire">Misfire</button>
+        <button class="ansBtn" data-ans="leak" id="ansLeak">Intake leak</button>
+        <button class="ansBtn" data-ans="retard">Spark retard</button>
+        <select id="ansCyl" aria-label="Misfiring cylinder answer"></select>
+        <button class="chalBtn" id="diagSubmit">Submit diagnosis</button>
+      </div>
+    </div>
+    <div id="chalResult" class="mono"></div>
+    <div class="scoreCodeRow" id="scoreCodeRow" style="display:none">
+      <code id="scoreCodeOut"></code>
+      <button class="togBtn" id="scoreCopyBtn">Copy score code</button>
+    </div>
+    <div class="scoreCodeRow">
+      <input id="scoreCodeIn" placeholder="Paste a friend's score code to verify" aria-label="Score code to verify">
+      <button class="togBtn" id="scoreVerifyBtn">Verify</button>
+    </div>
+    <div id="chalBests" class="mono"></div>
   </div></details>
   <details class="ctlGroup" id="grpRun"><summary>Run</summary><div class="ctlBody">
     <div class="seg" id="speedSeg" role="group" aria-label="Simulation speed">
@@ -3097,6 +3177,7 @@ function setStartUI(){
   }
 }
 function toggleStart(){
+  if(typeof CH!=="undefined"&&CH.active==="launch")return; /* exit the challenge to stop */
   initAudio();
   if(S.mode==="off"||S.mode==="stopping"){
     S.mode="cranking";S.crankTimer=0;S.catchFactor=0;S.idleI=0.06;
@@ -3141,12 +3222,14 @@ buildGearUI();
 /* simulation speed */
 $("speedSeg").querySelectorAll("button").forEach(function(b){
   b.addEventListener("click",function(){
+    if(typeof CH!=="undefined"&&CH.timedLock)return; /* timed challenge: real time only */
     S.speed=parseFloat(b.dataset.speed);
     $("speedSeg").querySelectorAll("button").forEach(function(x){x.classList.remove("on");});
     b.classList.add("on");
   });
 });
 function setPaused(p){
+  if(typeof CH!=="undefined"&&CH.timedLock&&p)return; /* timed challenge: no pause exploit */
   S.paused=p;
   $("pauseBtn").textContent=p?"Resume":"Pause";
   $("pauseBtn").classList.toggle("on",p);
@@ -3222,6 +3305,10 @@ $("intVolSlider").addEventListener("input",function(e){S.intLevel=e.target.value
 /* Cycle data export: selected-cylinder pressure + total indicated torque
    over 720°, from the same cached cycle table the chart draws. */
 $("csvBtn").addEventListener("click",function(){
+  if(typeof CH!=="undefined"&&CH.hideFault){
+    chalStatus("CSV export is locked during Fault Diagnosis — its header would name the hidden fault.");
+    return;
+  }
   refreshSweeps(true);
   var sel=CYL[S.selected-1];
   var lines=["# Engine Lab ("+P.name+") cycle export · rpm "+Math.round(S.rpm)+
@@ -3453,7 +3540,7 @@ function updateTuneReadout(){
   function d(v){return (v>=0?"+":"")+Math.round(v);}
   var dmgState=S.damage<=0.5?"healthy":S.damage<35?"worn":S.damage<70?"WARNING — repair advised":
                S.damage<100?"SEVERE — repair now":"CRITICAL — engine destroyed, repair required";
-  el.innerHTML="Dyno (steady WOT): <b>"+Math.round(cur.t)+" Nm</b> @"+cur.trpm.toLocaleString("en-US")+
+  el.innerHTML="Dyno sweep peak (steady WOT): <b>"+Math.round(cur.t)+" Nm</b> @"+cur.trpm.toLocaleString("en-US")+
     " ("+d(cur.t-st.t)+" vs stock) · <b>"+Math.round(cur.p*conv)+" "+unit+"</b> @"+
     cur.prpm.toLocaleString("en-US")+" ("+d((cur.p-st.p)*conv)+")"+
     "<br>knock "+S.knock.toFixed(2)+" · ECU pull "+S.knockPull.toFixed(1)+"° · idle stability "+
@@ -3463,6 +3550,616 @@ function updateTuneReadout(){
   $("damageBar").style.width=S.damage+"%";
   $("repairBtn").disabled=S.damage<=0.5;
 }
+/* ---------- Challenges + scoring (Stage 2) ----------
+   Every score is computed from the gas/vehicle model state (tune,
+   faults, damage, shift rpm, reaction), never from animation.
+   Timed challenges lock pause/slow-motion and time on the real
+   clock, so slow-motion cannot buy reaction or diagnosis time.
+   Personal bests live in localStorage with an in-memory fallback. */
+function hashStr(s){
+  var h=2166136261;
+  for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
+  return h>>>0;
+}
+function mulberry32(seed){
+  var a=seed>>>0;
+  return function(){
+    a=(a+0x6D2B79F5)>>>0;
+    var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+function tuneHash(){return hashStr(tuneKey()).toString(36);}
+
+/* personal bests: localStorage, graceful fallback to session memory */
+var bestsStore={data:{},persistent:true};
+(function loadBests(){
+  try{
+    var raw=window.localStorage.getItem("engineLab.bests.v1");
+    if(raw)bestsStore.data=JSON.parse(raw)||{};
+    window.localStorage.setItem("engineLab.bests.v1",JSON.stringify(bestsStore.data));
+  }catch(e){bestsStore.persistent=false;}
+})();
+function bestKey(type,engine,dailyDate){
+  return dailyDate?("daily_"+dailyDate):(type+"_"+engine);
+}
+function getBest(key){return bestsStore.data[key]||0;}
+function recordBest(key,score){
+  if(score<=getBest(key))return false;
+  bestsStore.data[key]=score;
+  if(bestsStore.persistent){
+    try{window.localStorage.setItem("engineLab.bests.v1",JSON.stringify(bestsStore.data));}
+    catch(e){bestsStore.persistent=false;}
+  }
+  return true;
+}
+
+/* Dyno King targets, calibrated against the model (expert test):
+   Stage 1 preset fails on power, Track tune passes, an abusive
+   knock tune that makes the power fails on the knock gate. */
+var DYNO_CFG={
+  v12:{power:800,unit:"CV",egtLimit:950,areaRef:627},
+  h2r:{power:360,unit:"hp",egtLimit:900,areaRef:242}
+};
+var DYNO_KNOCK_LIMIT=0.10;
+function dynoEvalChallenge(){
+  var step=P.limiterRpm>10000?500:250;
+  var opts={misfireCyl:S.misfireOn?S.misfireCyl:0,leak:S.intakeLeak,retard:S.sparkRetard};
+  var peakT=0,peakP=0,peakPrpm=0,maxEgt=0,maxKnock=0,area=0,n=0;
+  for(var rpm=Math.ceil(P.idleRpm/step)*step;rpm<=P.limiterRpm;rpm+=step){
+    var prm=steadyPrm(rpm,1,opts);
+    var tb=meanIndicatedTorque(prm)-frictionTorque(rpm)-scTorque(rpm,1);
+    var pw=tb*rpm*2*Math.PI/60/1000/0.7355;
+    var unit=P.supercharged?pw*0.7355/0.7457:pw;
+    if(tb>peakT)peakT=tb;
+    if(unit>peakP){peakP=unit;peakPrpm=rpm;}
+    if(prm.egt>maxEgt)maxEgt=prm.egt;
+    if(prm.knock>maxKnock)maxKnock=prm.knock;
+    if(rpm>=P.limiterRpm*0.45){area+=unit;n++;}
+  }
+  return{t:peakT,p:peakP,prpm:peakPrpm,egt:maxEgt,knock:maxKnock,
+         area:n?area/n:0,damage:S.damage};
+}
+function scoreDyno(ev,cfg,targetPower){
+  var gates={
+    power:ev.p>=targetPower,
+    egt:ev.egt<=cfg.egtLimit,
+    knock:ev.knock<=DYNO_KNOCK_LIMIT,
+    damage:ev.damage<=0.5
+  };
+  var pass=gates.power&&gates.egt&&gates.knock&&gates.damage;
+  var powerPts=500*clamp((ev.p/targetPower-0.88)/0.22,0,1);
+  var areaPts=250*clamp((ev.area/cfg.areaRef-0.85)/0.20,0,1);
+  var marginPts=125*clamp((cfg.egtLimit-ev.egt)/120,0,1)
+               +125*clamp(1-ev.knock/DYNO_KNOCK_LIMIT,0,1);
+  var score=Math.round(powerPts+areaPts+marginPts);
+  if(!pass)score=Math.min(score,399); /* a failed gate caps the score */
+  return{score:clamp(score,0,1000),pass:pass,gates:gates,
+         parts:{power:Math.round(powerPts),area:Math.round(areaPts),
+                margin:Math.round(marginPts)}};
+}
+
+/* hidden fault from a seed: same seed, same fault, on any machine */
+function faultFromSeed(seed,cylCount){
+  var rng=mulberry32(seed);
+  var types=["misfire","leak","retard"];
+  var type=types[Math.floor(rng()*3)];
+  var f={type:type,cyl:1+Math.floor(rng()*cylCount),
+         leak:0.55+0.30*rng(),retard:9+5*rng(),seed:seed};
+  return f;
+}
+function scoreDiag(answer,fault,seconds){
+  var typeOk=answer.type===fault.type;
+  var cylOk=fault.type!=="misfire"||answer.cyl===fault.cyl;
+  var score=0;
+  if(typeOk){
+    score=550+(cylOk?250:0)+Math.round(200*Math.exp(-seconds/45));
+  }
+  return{score:clamp(score,0,1000),typeOk:typeOk,cylOk:cylOk};
+}
+
+/* launch scoring: reaction 250 + run time 450 + shift points 300,
+   minus limiter abuse. Pure function of measured inputs. */
+var LAUNCH_CFG={
+  v12:{target:100,refTime:2.55},
+  h2r:{target:180,refTime:4.85}
+};
+function scoreLaunch(reaction,runTime,shiftRpms,limiterT,limiterRpm,refTime){
+  var reactionPts=250*clamp((0.80-reaction)/(0.80-0.15),0,1);
+  var timePts=runTime>0
+    ?450*clamp((refTime*1.45-runTime)/(refTime*1.45-refTime*0.92),0,1):0;
+  var ideal=limiterRpm*0.96,shiftPts=0;
+  if(shiftRpms.length){
+    var per=300/shiftRpms.length;
+    shiftRpms.forEach(function(r){
+      shiftPts+=per*clamp(1-Math.abs(r-ideal)/(limiterRpm*0.14),0,1);
+    });
+  }
+  var penalty=Math.min(150,120*limiterT);
+  var score=Math.round(reactionPts+timePts+shiftPts-penalty);
+  return{score:clamp(score,0,1000),
+         parts:{reaction:Math.round(reactionPts),time:Math.round(timePts),
+                shift:Math.round(shiftPts),penalty:Math.round(penalty)},
+         idealShift:Math.round(ideal)};
+}
+
+/* daily challenge: seeded by UTC date, identical for everyone */
+function dailyConfig(dateStr){
+  var seed=hashStr("EL-daily-"+dateStr);
+  var rng=mulberry32(seed);
+  var engine=rng()<0.5?"v12":"h2r";
+  var types=["dyno","diag","launch"];
+  var type=types[Math.floor(rng()*3)];
+  var cfg={date:dateStr,seed:seed,engine:engine,type:type,
+           dynoFactor:0.98+rng()*0.05,
+           launchAdj:[-10,0,10][Math.floor(rng()*3)],
+           faultSeed:Math.floor(rng()*1e9)};
+  return cfg;
+}
+function todayUTC(){
+  var d=new Date();
+  function p(n){return (n<10?"0":"")+n;}
+  return d.getUTCFullYear()+"-"+p(d.getUTCMonth()+1)+"-"+p(d.getUTCDate());
+}
+
+/* shareable score code: compact payload + checksum (catches typos
+   and casual edits; it is a comparison code, not a proof) */
+function makeScoreCode(o){
+  var payload=btoa(JSON.stringify(o)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  return "EL2."+payload+"."+hashStr(payload).toString(36);
+}
+function parseScoreCode(code){
+  var m=/^EL2\.([A-Za-z0-9_-]+)\.([0-9a-z]+)$/.exec((code||"").trim());
+  if(!m)return null;
+  if(hashStr(m[1]).toString(36)!==m[2])return null;
+  try{
+    var b64=m[1].replace(/-/g,"+").replace(/_/g,"/");
+    while(b64.length%4)b64+="=";
+    var o=JSON.parse(atob(b64));
+    if(!o||typeof o.s!=="number"||!isFinite(o.s)||o.s<0||o.s>1000)return null;
+    if(["dyno","diag","launch","daily"].indexOf(o.c)===-1)return null;
+    if(["v12","h2r"].indexOf(o.e)===-1)return null;
+    if(o.t!==undefined&&["dyno","diag","launch"].indexOf(o.t)===-1)return null;
+    if(o.d!==undefined&&!/^\d{4}-\d{2}-\d{2}$/.test(o.d))return null;
+    if(o.h!==undefined&&!/^[0-9a-z]{1,12}$/.test(o.h))return null;
+    if(o.seed!==undefined&&(typeof o.seed!=="number"||!isFinite(o.seed)))return null;
+    return o;
+  }catch(e){return null;}
+}
+
+var CH={active:null,daily:null,saved:null,hideFault:false,timedLock:false,
+        dynoTarget:0,diag:null,launch:null,lastScore:null};
+function chalStatus(html){$("chalStatus").innerHTML=html;}
+function snapshotState(){
+  return{tune:tuneToArray(),misfireOn:S.misfireOn,misfireCyl:S.misfireCyl,
+         intakeLeak:S.intakeLeak,sparkRetard:S.sparkRetard,damage:S.damage,
+         gear:S.gear,mode:S.mode,sliderThrottle:S.sliderThrottle};
+}
+function restoreState(sv){
+  if(!sv)return;
+  tuneFromArray(sv.tune);
+  S.misfireOn=sv.misfireOn;S.misfireCyl=sv.misfireCyl;
+  S.intakeLeak=sv.intakeLeak;S.sparkRetard=sv.sparkRetard;
+  S.damage=sv.damage;S.knockPull=0;S.knock=0;
+  S.gear=sv.gear;S.sliderThrottle=sv.sliderThrottle;S.holdThrottle=false;
+  $("thrSlider").value=Math.round(sv.sliderThrottle*100);
+  S.scenario=null;S.scenarioThrottle=0;S.clutchActive=false;S.clutchEngage=0;
+  S.launchPhase="";
+  if(sv.mode==="running"||sv.mode==="cranking"){
+    S.mode="running";S.catchFactor=1;S.rpm=Math.max(S.rpm,P.idleRpm);
+  }else{S.mode="off";S.rpm=0;S.roadKmh=0;}
+  syncGearUI();syncFaultUI();syncTuneUI();syncScenarioUI();setStartUI();
+  sweep.key="";refreshSweeps();drawChart();updateTelemetry();
+}
+function setFaultLocked(locked,hidePanel){
+  ["misfireBtn","misfireCyl","leakSlider","retardSlider","resetFaultsBtn",
+   "freezeABtn","clearABtn"].forEach(function(id){$(id).disabled=locked;});
+  $("faultPanel").style.display=hidePanel?"none":"";
+}
+function setTuneLocked(locked){
+  TUNE_UI.forEach(function(cfg){
+    if(tuneInputs[cfg.key])tuneInputs[cfg.key].input.disabled=locked;
+  });
+  document.querySelectorAll("[data-tune-preset]").forEach(function(b){
+    b.disabled=locked;
+  });
+  $("repairBtn").disabled=locked||S.damage<=0.5;
+}
+function lockTimed(){
+  CH.timedLock=true;
+  S.speed=1;S.paused=false;
+  $("pauseBtn").textContent="Pause";$("pauseBtn").classList.remove("on");
+  $("step1Btn").disabled=true;$("step10Btn").disabled=true;
+  $("speedSeg").querySelectorAll("button").forEach(function(b){
+    b.classList.toggle("on",b.dataset.speed==="1");
+  });
+}
+function chalActions(buttons){
+  var wrap=$("chalActions");wrap.innerHTML="";
+  buttons.forEach(function(cfg){
+    var b=document.createElement("button");
+    b.className="chalBtn"+(cfg.warn?" warn":"");
+    b.textContent=cfg.label;
+    if(cfg.id)b.id=cfg.id;
+    b.addEventListener("click",cfg.fn);
+    wrap.appendChild(b);
+  });
+}
+function exitChallenge(silent){
+  if(!CH.active)return;
+  var sv=CH.saved;
+  CH.active=null;CH.daily=null;CH.saved=null;CH.diag=null;CH.launch=null;
+  CH.hideFault=false;CH.timedLock=false;
+  setFaultLocked(false,false);setTuneLocked(false);
+  $("diagAnswers").classList.remove("on");
+  $("launchLights").classList.remove("on");
+  chalActions([]);
+  restoreState(sv);
+  if(!silent)chalStatus("Challenge exited — your previous tune, faults and damage are restored. Pick a challenge to play again.");
+  syncChallengeUI();
+}
+function finishChallenge(type,score,detailHtml){
+  var key=bestKey(type,S.engine,CH.daily?CH.daily.date:null);
+  var isBest=recordBest(key,score);
+  var codeObj={c:CH.daily?"daily":type,e:S.engine,s:score,h:tuneHash()};
+  if(CH.daily){codeObj.d=CH.daily.date;codeObj.t=type;}
+  if(type==="diag"&&CH.diag)codeObj.seed=CH.diag.fault.seed;
+  var code=makeScoreCode(codeObj);
+  CH.lastScore=code;
+  $("scoreCodeOut").textContent=code;
+  $("scoreCodeRow").style.display="";
+  $("chalResult").innerHTML=detailHtml+
+    "<br>Score <span class=\"score\">"+score+"</span> / 1000"+
+    (isBest?" · <b>new personal best</b>":" · best "+getBest(key))+
+    (CH.daily?" · Daily "+CH.daily.date+" ("+type+", "+S.engine.toUpperCase()+")":"");
+  syncChallengeUI();
+  if($("chalResult").scrollIntoView)
+    $("chalResult").scrollIntoView({block:"nearest"});
+}
+function syncChallengeUI(){
+  document.querySelectorAll("[data-chal]").forEach(function(b){
+    var on=CH.daily?b.dataset.chal==="daily":b.dataset.chal===CH.active;
+    b.classList.toggle("on",on);
+  });
+  var dc=DYNO_CFG[S.engine],lc=LAUNCH_CFG[S.engine];
+  $("chalDescDyno").textContent="reach "+dc.power+" "+dc.unit+" with EGT ≤ "+
+    dc.egtLimit+" °C, knock ≤ "+DYNO_KNOCK_LIMIT.toFixed(2)+", no damage";
+  $("chalDescLaunch").textContent="reaction + launch + shifts to "+lc.target+" km/h";
+  var daily=dailyConfig(todayUTC());
+  $("chalDescDaily").textContent=daily.date+" UTC · "+
+    {dyno:"Dyno King",diag:"Fault Diagnosis",launch:"Launch & Shift"}[daily.type]+
+    " · "+(daily.engine==="v12"?"Aventador V12":"Ninja H2R");
+  function bestLine(id,key){
+    var v=getBest(key);
+    $(id).textContent=v?("best "+v):"";
+  }
+  bestLine("bestDyno",bestKey("dyno",S.engine));
+  bestLine("bestDiag",bestKey("diag",S.engine));
+  bestLine("bestLaunch",bestKey("launch",S.engine));
+  bestLine("bestDaily",bestKey("daily",S.engine,daily.date));
+  $("chalBests").textContent="Personal bests ("+(S.engine==="v12"?"V12":"H2R")+
+    "): Dyno King "+(getBest(bestKey("dyno",S.engine))||"—")+
+    " · Diagnosis "+(getBest(bestKey("diag",S.engine))||"—")+
+    " · Launch "+(getBest(bestKey("launch",S.engine))||"—")+
+    (bestsStore.persistent?"":" · bests kept for this session only (storage unavailable)");
+}
+
+/* ----- Dyno King ----- */
+function startDynoChallenge(){
+  var cfg=DYNO_CFG[S.engine];
+  CH.dynoTarget=CH.daily?Math.round(cfg.power*CH.daily.dynoFactor):cfg.power;
+  chalStatus("<b>Dyno King</b> — tune the engine (Tune Lab below), then Run Dyno. "+
+    "Target: <b>≥ "+CH.dynoTarget+" "+cfg.unit+"</b> peak, EGT ≤ "+cfg.egtLimit+
+    " °C, knock ≤ "+DYNO_KNOCK_LIMIT.toFixed(2)+", damage 0. "+
+    "Score: peak power 500 · area under the curve 250 · EGT/knock margin 250. "+
+    "Failing any gate caps the score at 399. Current faults and damage count against you.");
+  chalActions([
+    {label:"Run Dyno",fn:runDynoChallenge},
+    {label:"Exit challenge",warn:true,fn:function(){exitChallenge();}}
+  ]);
+}
+function runDynoChallenge(){
+  if(CH.active!=="dyno")return;
+  initAudio();
+  var cfg=DYNO_CFG[S.engine];
+  var ev=dynoEvalChallenge();
+  var res=scoreDyno(ev,cfg,CH.dynoTarget);
+  function gate(ok,label){return (ok?"✓ ":"✗ ")+label;}
+  var detail="<b>Dyno King</b> — "+Math.round(ev.p)+" "+cfg.unit+" @ "+
+    ev.prpm.toLocaleString("en-US")+" rpm · "+Math.round(ev.t)+" Nm peak · EGT "+
+    Math.round(ev.egt)+" °C · knock "+ev.knock.toFixed(2)+" · damage "+
+    Math.round(ev.damage)+"%<br>"+
+    gate(res.gates.power,"power ≥ "+CH.dynoTarget+" "+cfg.unit)+" · "+
+    gate(res.gates.egt,"EGT ≤ "+cfg.egtLimit+" °C")+" · "+
+    gate(res.gates.knock,"knock ≤ "+DYNO_KNOCK_LIMIT.toFixed(2))+" · "+
+    gate(res.gates.damage,"damage 0")+"<br>"+
+    (res.pass?"<span class=\"pass\">TARGET REACHED</span>":"<span class=\"fail\">TARGET MISSED</span>")+
+    " · power "+res.parts.power+" + area "+res.parts.area+" + margin "+res.parts.margin+
+    (res.pass?"":" (capped at 399)")+
+    "<br>Tune: "+tuneSummary()+(faultSummary()?" · faults: "+faultSummary():"");
+  finishChallenge("dyno",res.score,detail);
+  chalStatus("Dyno pull running for show — the score above is the deterministic steady-state sweep of your current tune. Change the tune and Run Dyno again, or exit to restore your previous setup.");
+  if(S.scenario!=="dyno")startScenario("dyno");
+}
+
+/* ----- Fault Diagnosis ----- */
+function startDiagChallenge(){
+  var seed=CH.daily?CH.daily.faultSeed:Math.floor(Math.random()*1e9);
+  var fault=faultFromSeed(seed,P.cylCount);
+  /* fair, reproducible starting point: stock tune, warm idle */
+  resetTuneStock();syncTuneUI();
+  S.misfireOn=fault.type==="misfire";S.misfireCyl=fault.cyl;
+  S.intakeLeak=fault.type==="leak"?fault.leak:0;
+  S.sparkRetard=fault.type==="retard"?fault.retard:0;
+  S.damage=0;S.knockPull=0;
+  if(typeof refA!=="undefined"&&refA){
+    refA=null;$("clearABtn").disabled=true;$("legendA").style.display="none";
+  }
+  S.scenario=null;S.scenarioThrottle=0;S.gear=0;S.sliderThrottle=0;
+  $("thrSlider").value=0;
+  S.mode="running";S.catchFactor=1;S.rpm=P.idleRpm;
+  S.coolTemp=90;S.oilTemp=100;S.exhTemp=420;
+  CH.hideFault=true;
+  setFaultLocked(true,true);   /* Fault Lab hidden: the answer is not in the UI */
+  setTuneLocked(true);
+  lockTimed();
+  CH.diag={fault:fault,startAt:performance.now(),answered:false,
+           peakRpm:S.rpm,peakThrottle:0,answerType:null};
+  /* answer controls */
+  $("ansLeak").textContent=P.supercharged?"Boost / intake leak":"Intake leak";
+  var sel=$("ansCyl");sel.innerHTML="";
+  for(var c=1;c<=P.cylCount;c++){
+    var opt=document.createElement("option");
+    opt.value=c;opt.textContent="Cyl "+c;sel.appendChild(opt);
+  }
+  document.querySelectorAll("[data-ans]").forEach(function(b){
+    b.classList.remove("on");
+  });
+  $("diagAnswers").classList.add("on");
+  syncGearUI();syncScenarioUI();setStartUI();
+  sweep.key="";refreshSweeps();drawChart();updateTelemetry();
+  chalStatus("<b>Fault Diagnosis</b> — one hidden fault is injected and the Fault Lab is hidden. "+
+    "Listen, watch the firing ring, chart and telemetry; rev it, load it in gear. "+
+    "Score: fault type 550 · cylinder/detail 250 · speed bonus up to 200. "+
+    "Timed on the real clock — pause and slow-motion are locked.");
+  chalActions([
+    {label:"Exit challenge",warn:true,fn:function(){exitChallenge();}}
+  ]);
+}
+function submitDiag(){
+  if(CH.active!=="diag"||!CH.diag||CH.diag.answered)return;
+  if(!CH.diag.answerType){
+    chalStatus("Pick a fault type first — misfire (with cylinder), leak, or spark retard.");
+    return;
+  }
+  var fault=CH.diag.fault;
+  var seconds=(performance.now()-CH.diag.startAt)/1000;
+  var answer={type:CH.diag.answerType,cyl:parseInt($("ansCyl").value,10)};
+  var res=scoreDiag(answer,fault,seconds);
+  CH.diag.answered=true;
+  $("diagAnswers").classList.remove("on");
+  CH.hideFault=false;CH.timedLock=false;
+  setFaultLocked(false,false);setTuneLocked(false);
+  syncFaultUI();
+  var truth=fault.type==="misfire"?("misfire on cylinder "+fault.cyl)
+    :fault.type==="leak"?((P.supercharged?"boost/intake leak ":"intake leak ")+
+        Math.round(fault.leak*100)+"%")
+    :("spark retard "+fault.retard.toFixed(1)+"°");
+  var why=fault.type==="misfire"
+    ?"One cylinder makes no heat release: the firing ring node stays dark, torque ripple grows and the exhaust pulse train has a hole in it."
+    :fault.type==="leak"
+    ?(P.supercharged
+      ?"Charge air escapes: manifold pressure sags under boost and idle hunts as unmetered air leans the mixture."
+      :"Unmetered air downstream of the throttles: manifold pressure is high at idle, the mixture leans out and idle hunts.")
+    :"Late combustion: spark advance reads low, response is lazy and exhaust temperature climbs because burning finishes in the exhaust.";
+  var detail="<b>Fault Diagnosis</b> — it was <b>"+truth+"</b>. "+
+    (res.typeOk?(res.cylOk?"<span class=\"pass\">CORRECT</span>":"<span class=\"fail\">RIGHT FAULT, WRONG CYLINDER</span>")
+               :"<span class=\"fail\">WRONG</span>")+
+    " · "+seconds.toFixed(1)+" s · explored to "+Math.round(CH.diag.peakRpm)+
+    " rpm / "+Math.round(CH.diag.peakThrottle*100)+"% throttle<br>"+why;
+  finishChallenge("diag",res.score,detail);
+  chalStatus("Fault revealed in the Fault Lab below. Exit to restore your previous tune and faults.");
+  chalActions([
+    {label:"Exit challenge",warn:true,fn:function(){exitChallenge();}}
+  ]);
+}
+
+/* ----- Launch & Shift ----- */
+function launchTarget(){
+  var base=LAUNCH_CFG[S.engine].target;
+  return CH.daily?base+CH.daily.launchAdj:base;
+}
+function startLaunchChallenge(){
+  S.misfireOn=false;S.intakeLeak=0;S.sparkRetard=0;syncFaultUI();
+  setFaultLocked(true,false);
+  lockTimed();
+  CH.launch={phase:"idle",target:launchTarget(),shifts:[],limiterT:0,
+             reaction:0,pressAt:0,greenAt:0,gear:0};
+  chalStatus("<b>Launch &amp; Shift</b> — Arm, wait for green, then hold throttle "+
+    "(Hold button / W / Space) and shift up (Shift + button, gear buttons or ↑) "+
+    "near "+Math.round(P.limiterRpm*0.96).toLocaleString("en-US")+" rpm to "+
+    CH.launch.target+" km/h. Score: reaction 250 · run time 450 · shift points 300, "+
+    "minus limiter abuse. False start voids the run. Pause/slow-motion locked; "+
+    "your current tune counts.");
+  chalActions([
+    {label:"Arm launch",fn:armLaunch},
+    {label:"Shift +",fn:function(){shiftGear(1);}},
+    {label:"Exit challenge",warn:true,fn:function(){exitChallenge();}}
+  ]);
+}
+function setLamps(state,text){
+  $("launchLights").classList.add("on");
+  ["lamp1","lamp2","lamp3"].forEach(function(id,i){
+    var lamp=$(id);lamp.className="lamp";
+    if(state==="amber"&&i<2)lamp.classList.add("amber");
+    if(state==="green")lamp.classList.add("green");
+    if(state==="red")lamp.classList.add("red");
+  });
+  $("lampText").textContent=text||"";
+}
+function armLaunch(){
+  if(CH.active!=="launch"||!CH.launch)return;
+  initAudio();
+  if(S.scenario)endScenario();
+  S.mode="running";S.catchFactor=1;S.gear=0;S.rpm=P.launchRpm;
+  S.sliderThrottle=0;$("thrSlider").value=0;S.holdThrottle=false;
+  S.clutchActive=false;S.clutchEngage=0;S.launchSpeed=0;S.roadKmh=0;
+  S.coolTemp=Math.max(S.coolTemp,88);S.oilTemp=Math.max(S.oilTemp,95);
+  CH.launch.phase="staging";
+  CH.launch.shifts=[];CH.launch.limiterT=0;CH.launch.reaction=0;CH.launch.gear=0;
+  CH.launch.greenAt=performance.now()+1200+Math.random()*1600;
+  syncGearUI();setStartUI();
+  setLamps("amber","Staged — launch control holding "+P.launchRpm.toLocaleString("en-US")+" rpm. Wait for green…");
+  chalStatus("Staged. Do not touch the throttle until green — a false start voids the run.");
+}
+function finishLaunch(timedOut,now){
+  var L=CH.launch;
+  L.phase="done";S.scenarioThrottle=0;
+  var runTime=timedOut?0:((now||performance.now())-L.pressAt)/1000;
+  var base=LAUNCH_CFG[S.engine];
+  var refTime=base.refTime*Math.pow(L.target/base.target,0.8);
+  var res=scoreLaunch(L.reaction,runTime,L.shifts,L.limiterT,P.limiterRpm,refTime);
+  var shiftText=L.shifts.length
+    ?L.shifts.map(function(r){return r.toLocaleString("en-US")+" rpm";}).join(", ")
+    :"no upshift";
+  var detail="<b>Launch &amp; Shift</b> — reaction "+L.reaction.toFixed(3)+" s · "+
+    (timedOut?"did not reach "+L.target+" km/h":"0–"+L.target+" km/h in "+runTime.toFixed(2)+" s")+
+    " · shift at "+shiftText+" (ideal "+res.idealShift.toLocaleString("en-US")+
+    ") · limiter "+L.limiterT.toFixed(2)+" s<br>reaction "+res.parts.reaction+
+    " + time "+res.parts.time+" + shifts "+res.parts.shift+
+    (res.parts.penalty?" − limiter "+res.parts.penalty:"");
+  finishChallenge("launch",res.score,detail);
+  setLamps("green","Run complete — Arm launch to go again, or exit.");
+  chalStatus("Run complete. Arm launch for another attempt, or exit to restore your previous setup.");
+}
+function challengeFrame(now,dtReal){
+  if(!CH.active)return;
+  if(CH.active==="diag"&&CH.diag&&!CH.diag.answered){
+    if(S.rpm>CH.diag.peakRpm)CH.diag.peakRpm=S.rpm;
+    if(S.throttle>CH.diag.peakThrottle)CH.diag.peakThrottle=S.throttle;
+    return;
+  }
+  if(CH.active!=="launch"||!CH.launch)return;
+  var L=CH.launch;
+  var playerThrottle=S.holdThrottle||S.sliderThrottle>0.5;
+  if(L.phase==="staging"){
+    if(S.gear!==0){S.gear=0;syncGearUI();} /* neutral until the launch */
+    /* launch control holds revs; player throttle = false start */
+    S.scenarioThrottle=clamp(0.30+(P.launchRpm-S.rpm)/2600,0,1);
+    if(playerThrottle){
+      L.phase="idle";S.scenarioThrottle=0;
+      setLamps("red","False start — run void. Arm launch to try again.");
+      chalStatus("<b>False start.</b> Throttle before green voids the run. Arm launch to try again.");
+      return;
+    }
+    if(now>=L.greenAt){
+      L.phase="green";L.greenAt=now;S.scenarioThrottle=0;
+      setLamps("green","GREEN — hold throttle!");
+    }
+    return;
+  }
+  if(L.phase==="green"){
+    if(S.gear!==0){S.gear=0;syncGearUI();}
+    if(playerThrottle){
+      L.reaction=(now-L.greenAt)/1000;
+      L.pressAt=now;L.phase="clutch";L.gear=1;
+      S.gear=1;S.clutchActive=true;S.clutchEngage=0;S.launchSpeed=0;
+      syncGearUI();
+      setLamps("green","Reaction "+L.reaction.toFixed(3)+" s — clutch engaging…");
+    }else if(now-L.greenAt>5000){
+      L.phase="idle";
+      setLamps("red","No launch — Arm launch to try again.");
+    }
+    return;
+  }
+  if(L.phase==="clutch"||L.phase==="locked"){
+    if(S.fuelCut)L.limiterT+=dtReal;
+    if(L.phase==="clutch"){
+      S.clutchEngage=clamp(S.clutchEngage+dtReal/P.clutchTime,0,1);
+      if(S.gear!==1){S.gear=1;syncGearUI();}
+      if(S.clutchEngage>=1){
+        /* hand back to the locked-gear model at the same road speed */
+        L.phase="locked";S.clutchActive=false;
+        S.rpm=S.launchSpeed/P.wheelR*GEARS[1].ratio*P.finalDrive*60/(2*Math.PI);
+        setLamps("green","Clutch out — shift near "+
+          Math.round(P.limiterRpm*0.96).toLocaleString("en-US")+" rpm");
+      }
+    }else{
+      if(S.gear!==L.gear){
+        if(S.gear===L.gear+1&&S.gear<GEARS.length){
+          /* upshift: road speed conserved, rpm rescales by ratio */
+          L.shifts.push(Math.round(S.rpm));
+          S.rpm*=GEARS[S.gear].ratio/GEARS[L.gear].ratio;
+          L.gear=S.gear;
+          setLamps("green","Shifted at "+
+            L.shifts[L.shifts.length-1].toLocaleString("en-US")+" rpm — gear "+GEARS[L.gear].name);
+        }else{
+          S.gear=L.gear;syncGearUI(); /* only +1 upshifts count */
+        }
+      }
+    }
+    if(S.roadKmh>=L.target){finishLaunch(false,now);return;}
+    if(now-L.pressAt>25000){finishLaunch(true,now);return;}
+  }
+}
+
+/* ----- challenge entry points ----- */
+function startChallenge(type,dailyCfg){
+  if(CH.active)exitChallenge(true);
+  if(S.scenario)endScenario();
+  CH.saved=snapshotState();
+  CH.active=type;CH.daily=dailyCfg||null;
+  $("grpChallenges").open=true;
+  $("chalResult").innerHTML="";
+  if(type==="dyno")startDynoChallenge();
+  else if(type==="diag")startDiagChallenge();
+  else if(type==="launch")startLaunchChallenge();
+  syncChallengeUI();
+}
+document.querySelectorAll("[data-chal]").forEach(function(b){
+  b.addEventListener("click",function(){
+    initAudio();
+    var type=b.dataset.chal;
+    if(type==="daily"){
+      var cfg=dailyConfig(todayUTC());
+      if(cfg.engine!==S.engine)switchEngine(cfg.engine);
+      startChallenge(cfg.type,cfg);
+    }else{
+      startChallenge(type,null);
+    }
+  });
+});
+document.querySelectorAll("[data-ans]").forEach(function(b){
+  b.addEventListener("click",function(){
+    if(CH.diag)CH.diag.answerType=b.dataset.ans;
+    document.querySelectorAll("[data-ans]").forEach(function(x){
+      x.classList.toggle("on",x===b);
+    });
+  });
+});
+$("diagSubmit").addEventListener("click",submitDiag);
+$("scoreCopyBtn").addEventListener("click",function(){
+  var code=CH.lastScore||$("scoreCodeOut").textContent;
+  var btn=this;
+  function done(){btn.textContent="Copied";setTimeout(function(){btn.textContent="Copy score code";},1600);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(done,function(){btn.textContent=code;});
+  }else btn.textContent=code;
+});
+$("scoreVerifyBtn").addEventListener("click",function(){
+  var o=parseScoreCode($("scoreCodeIn").value);
+  if(!o){
+    chalStatus("That score code does not verify — check for typos or edits.");
+    return;
+  }
+  var names={dyno:"Dyno King",diag:"Fault Diagnosis",launch:"Launch & Shift",daily:"Daily Challenge"};
+  chalStatus("Verified score code: <b>"+(names[o.c]||o.c)+"</b>"+
+    (o.t?" ("+(names[o.t]||o.t)+")":"")+" · "+
+    (o.e==="v12"?"Aventador V12":"Ninja H2R")+" · score <b>"+o.s+"</b> / 1000"+
+    (o.d?" · "+o.d:"")+" · tune #"+(o.h||"—"));
+});
+syncChallengeUI();
+
 /* A/B reference: freeze curves at the current operating point; the live
    B curves overlay at the same crank angles, deltas reported below. */
 var refA=null;
@@ -3568,7 +4265,7 @@ function inspectLiveText(id){
     Math.round(S.chargeTempC)+" °C · drive "+S.scPowerKw.toFixed(1)+" kW";
   if(id==="intake")return "manifold "+Math.round(S.pInt)+" kPa · throttle "+
     Math.round(S.throttle*100)+"%"+(P.supercharged?"<br>boost "+S.boostBar.toFixed(2)+" bar · charge "+
-    Math.round(S.chargeTempC)+" °C":"")+(S.intakeLeak>0?"<br>leak "+Math.round(S.intakeLeak*100)+
+    Math.round(S.chargeTempC)+" °C":"")+(S.intakeLeak>0&&!(typeof CH!=="undefined"&&CH.hideFault)?"<br>leak "+Math.round(S.intakeLeak*100)+
     (P.supercharged?"% boost leak":"% unmetered air"):"");
   if(id==="exhaust")return "exhaust temp "+Math.round(S.exhTemp)+" °C<br>pulses in flight: "+
     exhaustPulses.length+" · firing every "+(720/P.cylCount)+"°";
@@ -3616,6 +4313,10 @@ canvas.addEventListener("pointerup",function(e){
 
 /* ---------- snapshot PNG + setup code ---------- */
 $("snapshotBtn").addEventListener("click",function(){
+  if(typeof CH!=="undefined"&&CH.hideFault){
+    chalStatus("Snapshot is locked during Fault Diagnosis — its caption would name the hidden fault.");
+    return;
+  }
   if(gl)renderGL();else render2D();
   var out=document.createElement("canvas");
   out.width=1280;out.height=860;
@@ -3645,6 +4346,10 @@ function setupCode(){
   return "#setup="+btoa(JSON.stringify(st));
 }
 $("setupBtn").addEventListener("click",function(){
+  if(typeof CH!=="undefined"&&CH.hideFault){
+    chalStatus("Setup code is locked during Fault Diagnosis — it encodes the hidden fault.");
+    return;
+  }
   var code=setupCode();
   try{history.replaceState(null,"",code);}catch(e){}
   var btn=this;
@@ -3682,6 +4387,7 @@ function applySetupFromHash(){
 /* ---------- engine selector: full clean rebuild per engine ---------- */
 function switchEngine(id){
   if(!ENGINES[id])return;
+  if(typeof CH!=="undefined"&&CH.active)exitChallenge(true);
   if(S.scenario)endScenario();
   S.engine=id;
   applyEngineParams(id);
@@ -3737,6 +4443,7 @@ function switchEngine(id){
     P.layout==="inline"?"Rider":"Cabin";
   buildGearUI();buildCylUI();buildMisfireUI();
   syncFaultUI();syncScenarioUI();setStartUI();syncTuneUI();
+  if(typeof syncChallengeUI==="function")syncChallengeUI();
   sweep.key="";refreshSweeps(true);
   updateKinematics();drawChart();drawFiringRing();updateTelemetry();
   selfTests();
@@ -3800,7 +4507,7 @@ var lastWinW=window.innerWidth;
 window.addEventListener("resize",function(){
   resize();
   if(lastWinW>900&&window.innerWidth<=900)
-    ["grpRun","grpView","grpSound","grpTune"].forEach(function(id){$(id).open=false;});
+    ["grpRun","grpView","grpSound","grpTune","grpChallenges"].forEach(function(id){$(id).open=false;});
   lastWinW=window.innerWidth;
 });
 if(window.ResizeObserver)new ResizeObserver(resize).observe($("view"));
@@ -4061,7 +4768,7 @@ function updateTelemetry(){
     $("tCharge").innerHTML=fmt(S.chargeTempC)+"<small> °C</small>";
     $("tScPower").innerHTML=S.scPowerKw.toFixed(0)+"<small> kW</small>";
   }
-  var fb=$("faultBadge"),fs=faultSummary();
+  var fb=$("faultBadge"),fs=(typeof CH!=="undefined"&&CH.hideFault)?"":faultSummary();
   fb.textContent=fs;fb.classList.toggle("on",!!fs);
   var kb=$("knockBadge");
   kb.textContent=S.knock>0.08?("KNOCK "+S.knock.toFixed(2)+
@@ -4228,6 +4935,62 @@ function selfTests(){
     lines.push("✓ intake leak 70% at idle throttle: MAP "+idleHealthy.toFixed(0)+
       " → "+idleLeak.toFixed(0)+" kPa (lean, hunting)");
   });
+  /* Challenge invariants: Dyno King gates, seeded fault/daily,
+     score-code round trip, launch scoring order. */
+  (function challengeTests(){
+    var savedTune2=tuneToArray(),savedDmg2=S.damage;
+    var savedFaults={m:S.misfireOn,c:S.misfireCyl,l:S.intakeLeak,r:S.sparkRetard};
+    S.misfireOn=false;S.intakeLeak=0;S.sparkRetard=0;S.damage=0;
+    ["v12","h2r"].forEach(function(id){
+      applyEngineParams(id);
+      var cfg=DYNO_CFG[id];
+      function evalPreset(name){
+        resetTuneStock();setTune(TUNE_PRESETS[id][name]);
+        var ev=dynoEvalChallenge();
+        return{ev:ev,res:scoreDyno(ev,cfg,cfg.power)};
+      }
+      var s1=evalPreset("stage1"),tr=evalPreset("track");
+      resetTuneStock();
+      if(id==="v12")setTune({cam:-6,comp:1.5,spark:8,octane:95,header:0.88});
+      else setTune({cam:-4,comp:0.8,spark:8,octane:95,header:0.92,pulley:1.15,intercooler:0.3});
+      var abEv=dynoEvalChallenge(),ab=scoreDyno(abEv,cfg,cfg.power);
+      var ok=!s1.res.pass&&tr.res.pass&&!ab.pass&&!ab.gates.knock
+             &&abEv.p>=cfg.power;
+      lines.push((ok?"✓":"✗ FAILED")+" Dyno King "+id+": Stage 1 "+
+        Math.round(s1.ev.p)+" "+cfg.unit+" fails · Track "+Math.round(tr.ev.p)+
+        " passes (score "+tr.res.score+") · abusive "+Math.round(abEv.p)+
+        " fails knock gate ("+abEv.knock.toFixed(2)+" > "+DYNO_KNOCK_LIMIT.toFixed(2)+")");
+    });
+    tuneFromArray(savedTune2);S.damage=savedDmg2;
+    S.misfireOn=savedFaults.m;S.misfireCyl=savedFaults.c;
+    S.intakeLeak=savedFaults.l;S.sparkRetard=savedFaults.r;
+    var f1=faultFromSeed(123456789,12),f2=faultFromSeed(123456789,12);
+    var d1=dailyConfig("2026-12-29"),d2=dailyConfig("2026-12-29"),
+        d3=dailyConfig("2026-12-30");
+    var code=makeScoreCode({c:"dyno",e:"v12",s:768,h:"abc123"});
+    var back=parseScoreCode(code);
+    var tampered=parseScoreCode(code.replace("768","999"))===null
+      ||parseScoreCode(code.slice(0,-1)+(code.slice(-1)==="0"?"1":"0"))===null;
+    var seedOk=JSON.stringify(f1)===JSON.stringify(f2)
+      &&JSON.stringify(d1)===JSON.stringify(d2)&&d1.seed!==d3.seed
+      &&back&&back.s===768&&back.c==="dyno"&&tampered;
+    lines.push((seedOk?"✓":"✗ FAILED")+" challenge seeds: fault seed reproducible ("+
+      f1.type+") · daily same-date identical, next date differs · score code round-trips, tamper rejected");
+    var ideal=scoreLaunch(0.20,2.55,[8160],0,8500,2.55);
+    var early=scoreLaunch(0.20,2.65,[6800],0,8500,2.55);
+    var limiter=scoreLaunch(0.20,3.40,[8500],1.2,8500,2.55);
+    var again=scoreLaunch(0.20,2.55,[8160],0,8500,2.55);
+    var diagFast=scoreDiag({type:"misfire",cyl:5},{type:"misfire",cyl:5},10);
+    var diagWrongCyl=scoreDiag({type:"misfire",cyl:3},{type:"misfire",cyl:5},10);
+    var diagWrong=scoreDiag({type:"leak",cyl:1},{type:"misfire",cyl:5},10);
+    var scoreOk=ideal.score===again.score&&ideal.score>early.score
+      &&early.score>limiter.score
+      &&diagFast.score>diagWrongCyl.score&&diagWrong.score===0;
+    lines.push((scoreOk?"✓":"✗ FAILED")+" challenge scoring: launch ideal "+ideal.score+
+      " > early shift "+early.score+" > limiter abuse "+limiter.score+
+      " · diagnosis correct "+diagFast.score+" > wrong cylinder "+
+      diagWrongCyl.score+" > wrong fault 0 (deterministic)");
+  })();
   applyEngineParams(current);
   $("selfTest").innerHTML=lines.join("<br>");
   if(window.console)console.info("[Engine Lab self-test]\n"+lines.join("\n"));
@@ -4245,6 +5008,7 @@ function frame(now){
   lastT=now;
   if(dtReal>0)frameMsEMA=frameMsEMA*0.92+dtReal*1000*0.08;
   if(!S.paused)stepSim(dtReal*S.speed);
+  if(typeof challengeFrame==="function")challengeFrame(now,dtReal);
   if(P.supercharged&&!S.paused)
     impellerAngle=(impellerAngle+S.impellerRpm*6*dtReal*S.speed)%360;
   /* exploded-view transition (critically damped approach) */
