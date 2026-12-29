@@ -562,7 +562,8 @@ function tableAt(tab,alphaDeg){
    beta = cycle angle, 0° = firing TDC.
    0–180 power · 180–360 exhaust · 360–540 intake · 540–720 compression
    Polytropic compression/expansion + Wiebe heat release.
-   prm: {pInt kPa, dpMax kPa, spark deg BTDC, burnDur deg, pEvo kPa}  */
+   prm: {pInt kPa, dpMax kPa, spark deg BTDC, burnDur deg,
+         pEvo kPa (fired), pEvoMis kPa (motored, misfire cylinder)}  */
 function wiebe(delta,spark,dur){
   var t=(delta+spark)/(spark+dur);
   if(t<=0)return 0;
@@ -576,7 +577,12 @@ function pressureAt(beta,prm,cylNum){
   }
   if(b>=180&&b<360){                       /* exhaust blowdown */
     var pExh=P.pAtm*1.08;
-    return pExh+(prm.pEvo-pExh)*Math.exp(-(b-180)/22);
+    /* per-cylinder blowdown: a misfiring cylinder never fired, so its
+       exhaust opens at motored pressure while healthy cylinders keep
+       the fired value (a single shared pEvo would corrupt one or both) */
+    var pEvo=(prm.misfireCyl&&cylNum===prm.misfireCyl&&prm.pEvoMis!==undefined)
+      ?prm.pEvoMis:prm.pEvo;
+    return pExh+(pEvo-pExh)*Math.exp(-(b-180)/22);
   }
   var alpha=b%360;
   var delta=b<180?b:b-720;                 /* signed deg from firing TDC */
@@ -590,6 +596,13 @@ function exhaustOpenPressure(prm,cylNum){
   var pMot=prm.pInt*CR_POW_130*tableAt(tabExp,180);
   var dp=(prm.misfireCyl&&cylNum===prm.misfireCyl)?0:prm.dpMax;
   return pMot+dp*wiebe(180,prm.spark,prm.burnDur)*tableAt(tabHeat,180);
+}
+/* Fill both blowdown pressures: fired (healthy cylinders) and motored
+   (the misfire cylinder). cylNum 0 never matches a real cylinder. */
+function setEvoPressures(prm){
+  prm.pEvo=exhaustOpenPressure(prm,0);
+  prm.pEvoMis=prm.misfireCyl?exhaustOpenPressure(prm,prm.misfireCyl):prm.pEvo;
+  return prm;
 }
 /* instantaneous indicated torque, Nm: Σ (p−p_atm)·dV/dθ */
 function indicatedTorque(theta,prm){
@@ -688,8 +701,7 @@ function steadyPrm(rpm,throttle,opts){
            spark:P.sparkBase+P.sparkGain*Math.min(rpm/P.sparkRpmRef,1)-4*throttle-(opts.retard||0),
            burnDur:P.burnBase-P.burnDrop*Math.min(rpm/P.limiterRpm,1),pEvo:0,
            misfireCyl:opts.misfireCyl||0};
-  prm.pEvo=exhaustOpenPressure(prm);
-  return prm;
+  return setEvoPressures(prm);
 }
 
 /* ---------------- simulation state ---------------- */
@@ -776,8 +788,7 @@ function pushCycleWork(dThetaRad,tInd,tFric){
 function currentPrm(){
   var prm={pInt:S.pInt,dpMax:S.dpMax,spark:S.spark,burnDur:S.burnDur,pEvo:0,
            misfireCyl:S.misfireOn?S.misfireCyl:0};
-  prm.pEvo=exhaustOpenPressure(prm);
-  return prm;
+  return setEvoPressures(prm);
 }
 function gearLoadAndInertia(){
   var g=GEARS[S.gear];
@@ -2283,7 +2294,12 @@ function makeTexture(draw,w,h){
 }
 var textures={};
 function buildTextures(){
-  textures.floor=makeTexture(function(g,w,h){
+  /* floor/shadow are engine-independent: build once, never leak.
+     Only the plenum lettering differs per engine, so only it is
+     deleted and rebuilt on switch. */
+  if(textures.plenum&&gl)gl.deleteTexture(textures.plenum);
+  textures.plenum=null;
+  if(!textures.floor)textures.floor=makeTexture(function(g,w,h){
     g.fillStyle="#101317";g.fillRect(0,0,w,h);
     for(var i=0;i<=w;i+=16){
       g.strokeStyle=i%80===0?"rgba(190,205,220,0.10)":"rgba(190,205,220,0.045)";
@@ -2296,7 +2312,7 @@ function buildTextures(){
     rg.addColorStop(1,"rgba(10,12,14,1)");
     g.fillStyle=rg;g.fillRect(0,0,w,h);
   },512,512);
-  textures.shadow=makeTexture(function(g,w,h){
+  if(!textures.shadow)textures.shadow=makeTexture(function(g,w,h){
     var rg=g.createRadialGradient(w/2,h/2,10,w/2,h/2,w/2);
     rg.addColorStop(0,"rgba(0,0,0,0.85)");
     rg.addColorStop(0.62,"rgba(0,0,0,0.5)");
@@ -3094,38 +3110,48 @@ $("startBtn").addEventListener("click",function(){cancelScenario();});
 var inspectId=null;
 function inspectAnchors(){
   var sel=CYL[S.selected-1],st=cylState[S.selected-1];
+  var anchors;
   if(P.layout==="inline"){
-    return [
+    anchors=[
       {id:"piston",name:"Piston · Cyl "+sel.num,fn:"Forged piston, 76.0 mm bore, 55.0 mm stroke. Mean piston speed reaches 25.7 m/s at 14,000 rpm.",
-       pos:[0,st.pistonPin[1],sel.z]},
+       pos:[0,st.pistonPin[1],sel.z],ex:[0,150,0]},
       {id:"supercharger",name:"Centrifugal supercharger",fn:"Crank-driven through a planetary step-up (≈9.2×). Pressure ratio rises with impeller speed² to ≈2.4× atmospheric absolute; drive power is drawn from the crank in the model.",
-       pos:[-168,118,40]},
+       pos:[-168,118,40],ex:[-190,60,90]},
       {id:"cam",name:"Camshafts (DOHC)",fn:"Twin overhead camshafts at half crank speed; lobe phase sets valve lift for 16 valves.",
-       pos:[24,232,sel.z]},
+       pos:[24,232,sel.z],ex:[0,290,0]},
       {id:"intake",name:"Airbox & throttle bodies",fn:"Supercharger feeds the pressurized airbox; four throttle bodies meter charge into the cylinders.",
-       pos:[-92,285,0]},
+       pos:[-92,285,0],ex:[-60,210,0]},
       {id:"exhaust",name:"4-into-1 exhaust",fn:"Four primary tubes merge into one collector and muffler; glow follows modeled exhaust temperature.",
-       pos:[160,40,sel.z*0.7]},
+       pos:[160,40,sel.z*0.7],ex:[150,-30,0]},
       {id:"flywheel",name:"Clutch & gearbox",fn:"Wet multi-plate clutch and 6-speed gearbox; vehicle model is 216 kg wet bike plus rider.",
-       pos:[-6,-8,215]}
+       pos:[-6,-8,215],ex:[0,0,170]}
     ];
-  }
+  }else{
   var axis=bankAxis(sel.bank);
   var perp=[axis[1],-axis[0]];if(perp[0]*sel.bank<0)perp=[-perp[0],-perp[1]];
-  return [
+  anchors=[
     {id:"piston",name:"Piston · Cyl "+sel.num,fn:"Forged piston, 95.0 mm bore. Converts cylinder pressure into force on the connecting rod.",
-     pos:st.pistonPin},
+     pos:st.pistonPin.slice(),ex:explodeAlongBank(sel.bank,165)},
     {id:"crank",name:"Crankshaft",fn:"Six crankpins, each shared by a pair of rods; counterweights balance the rotating mass.",
-     pos:[0,-10,120]},
+     pos:[0,-10,120],ex:[0,-150,0]},
     {id:"cam",name:"Camshaft · "+(sel.bank<0?"left":"right")+" bank",fn:"One of four overhead camshafts, driven at half crank speed; lobe phase sets valve lift.",
-     pos:[axis[0]*340+perp[0]*26,axis[1]*340+perp[1]*26,sel.z]},
+     pos:[axis[0]*340+perp[0]*26,axis[1]*340+perp[1]*26,sel.z],ex:explodeAlongBank(sel.bank,335)},
     {id:"intake",name:"Intake plenum & runners",fn:"Carbon plenum feeding twelve tuned runners; runner length shapes the torque curve.",
-     pos:[0,345,0]},
+     pos:[0,345,0],ex:[0,225,0]},
     {id:"exhaust",name:"Exhaust header · "+(sel.bank<0?"left":"right")+" bank",fn:"Titanium primary tubes merge into the collector; glow follows modeled exhaust temperature.",
-     pos:[sel.bank*295,70,sel.z]},
+     pos:[sel.bank*295,70,sel.z],ex:[sel.bank*175,-35,0]},
     {id:"flywheel",name:"Flywheel & clutch",fn:"Stores rotational energy between firing pulses and couples the engine to the gearbox.",
-     pos:[0,0,372]}
+     pos:[0,0,372],ex:[0,-150,0]}
   ];
+  }
+  /* anchors ride the same explode offset as their meshes, scaled by the
+     live S.explode so clicks track parts through the transition too */
+  if(S.explode>0.001)anchors.forEach(function(a){
+    if(a.ex)a.pos=[a.pos[0]+a.ex[0]*S.explode,
+                   a.pos[1]+a.ex[1]*S.explode,
+                   a.pos[2]+a.ex[2]*S.explode];
+  });
+  return anchors;
 }
 function projectToScreen(pos){
   var wrap=$("view"),w=wrap.clientWidth,h=wrap.clientHeight;
@@ -3248,15 +3274,21 @@ function applySetupFromHash(){
     if(!m)return;
     var st=JSON.parse(atob(m[1]));
     if(st.e&&ENGINES[st.e]&&st.e!==S.engine)switchEngine(st.e);
-    if(st.v)setViewMode(st.v);
+    if(st.v&&VIEW_MODES.indexOf(st.v)!==-1)setViewMode(st.v);
     if(typeof st.g==="number"){S.gear=clamp(st.g,0,GEARS.length-1);syncGearUI();}
-    if(st.l){S.listen=st.l;syncListenUI();}
+    if(st.l&&LISTEN[st.l]){S.listen=st.l;syncListenUI();}
     if(st.c){S.selected=clamp(st.c,1,P.cylCount);
       cylBtns.forEach(function(b,i){b.classList.toggle("sel",i===S.selected-1);});}
     if(st.m){S.misfireOn=true;S.misfireCyl=clamp(st.m,1,P.cylCount);}
     if(typeof st.k==="number")S.intakeLeak=clamp(st.k,0,100)/100;
     if(typeof st.r==="number")S.sparkRetard=clamp(st.r,0,15);
     syncFaultUI();
+    /* scenario last: startScenario sets mode/gear itself. No initAudio
+       here — sound stays gesture-gated; updateTelemetry syncs the
+       start button every frame. */
+    if(st.p&&["cold","dyno","launch","tunnel"].indexOf(st.p)!==-1){
+      startScenario(st.p);setStartUI();
+    }
   }catch(e){/* malformed setup code: start clean */}
 }
 
@@ -3573,9 +3605,15 @@ function drawFiringRing(){
     var beta=cylState[n-1].beta;
     var lit=S.mode==="running"&&beta<80&&S.dpMax>400;
     var mis=S.misfireOn&&n===S.misfireCyl;
-    var glow=lit&&!mis?1-beta/80:0;
-    g.beginPath();g.arc(x,y,P.cylCount===4?26:21,0,7);
-    g.fillStyle=mis?"#2a1210":(glow>0?"rgba(232,140,40,"+(0.35+0.65*glow)+")":"#161c22");
+    /* pulse weight = this cylinder's actual pressure rise: dpMax already
+       carries fuel cut / catch / lean; the misfire cylinder rises by 0.
+       Node size and glow scale with it, so a dead cylinder visibly
+       breaks the ring's rhythm instead of just changing colour. */
+    var weight=mis?0:clamp(S.dpMax/P.dpRef,0,1);
+    var glow=lit&&!mis?(1-beta/80)*(0.30+0.70*weight):0;
+    var nodeR=(P.cylCount===4?26:21)*(0.80+0.28*weight);
+    g.beginPath();g.arc(x,y,nodeR,0,7);
+    g.fillStyle=mis?"#2a1210":(glow>0?"rgba(232,140,40,"+(0.25+0.75*glow)+")":"#161c22");
     g.fill();
     g.lineWidth=n===S.selected?3.4:1.6;
     g.strokeStyle=mis?"#b03a30":(n===S.selected?"#e8b64c":"#39434e");
@@ -3585,7 +3623,8 @@ function drawFiringRing(){
     g.fillText(n,x,y+1);
     if(mis){
       g.strokeStyle="#b03a30";g.lineWidth=2.4;
-      g.beginPath();g.moveTo(x-13,y+13);g.lineTo(x+13,y-13);g.stroke();
+      var sr=nodeR*0.62;
+      g.beginPath();g.moveTo(x-sr,y+sr);g.lineTo(x+sr,y-sr);g.stroke();
     }
   });
 }
@@ -3652,6 +3691,7 @@ function updateTelemetry(){
   var diag=$("diagnostics");
   if(diag)diag.textContent=
     "draw calls "+(gl?lastDrawCalls:"2D")+" · meshes "+meshes.length+
+    " · textures "+Object.keys(textures).filter(function(k){return textures[k];}).length+
     " · cycle window "+fmt(S.cycleAngleDeg)+"°/720°"+
     " · chart table "+sweep.n+" pts @"+sweep.stepDeg+"° (cached)"+
     (P.supercharged?" · plenum "+fmt(plenumPressure(S.rpm))+" kPa abs":"");
@@ -3748,6 +3788,14 @@ function selfTests(){
     lines.push("✓ misfire 1 cyl @"+testRpm.toLocaleString("en-US")+" WOT: "+
       ((mis/healthy-1)*100).toFixed(1)+"% mean indicated torque · spark retard 12°: "+
       ((ret/healthy-1)*100).toFixed(1)+"%, exhaust target +132 °C");
+    var misPrm=steadyPrm(testRpm,1,{misfireCyl:1});
+    var pHealthy190=pressureAt(190,misPrm,2)/100;
+    var pMis190=pressureAt(190,misPrm,1)/100;
+    var pNoFault190=pressureAt(190,steadyPrm(testRpm,1),2)/100;
+    var blowOk=pMis190<pHealthy190*0.75&&Math.abs(pHealthy190-pNoFault190)<1e-9;
+    lines.push((blowOk?"✓":"✗ FAILED")+" misfire blowdown @β190: cyl 1 (dead) "+
+      pMis190.toFixed(2)+" bar vs healthy "+pHealthy190.toFixed(2)+
+      " bar (healthy unchanged by the fault)");
     var idleHealthy=steadyPrm(P.idleRpm,0.06).pInt;
     var idleLeak=steadyPrm(P.idleRpm,0.06,{leak:0.7}).pInt;
     lines.push("✓ intake leak 70% at idle throttle: MAP "+idleHealthy.toFixed(0)+

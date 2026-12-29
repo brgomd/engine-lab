@@ -72,8 +72,8 @@ sound is driven by the same simulation state, for both engines:
 
 - **Fault Lab** — inject a misfire, an intake leak or spark retard. Each
   fault acts on the gas model, so it shows up everywhere at once. A
-  misfire costs the V12 about 8.5% of mean torque; on the four-cylinder
-  H2R the same fault costs about 25%. On the H2R an intake leak becomes
+  misfire costs the V12 about 8.3% of mean torque; on the four-cylinder
+  H2R the same fault costs about 24%. On the H2R an intake leak becomes
   a boost leak. Freeze the healthy curves first with **Freeze A** and watch
   the faulty ones diverge, with Δ torque and Δ IMEP readouts.
 - **Scenarios** — Cold Start, Dyno Pull, Launch Control and Tunnel Pull,
