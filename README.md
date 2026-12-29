@@ -1,16 +1,19 @@
-# V12 Engine Lab
+# Engine Lab
 
-A working model of the Lamborghini Aventador SVJ's 6.5-litre L539 V12 that
-runs entirely in your browser.
+Two working engine models that run entirely in your browser: the
+Lamborghini Aventador SVJ's 6.5-litre L539 V12 and the supercharged
+Kawasaki Ninja H2R inline-four. Switch between them at the top of the page.
 
-One HTML file. No downloads, no libraries, no 3D model files, no textures and
-no sound samples — the geometry, the physics and the exhaust note are all
-computed on the spot. It is built to run on an ordinary phone; no WebGPU
-required.
+One HTML file. No downloads, no libraries, no 3D model files, no textures
+and no sound samples — the geometry, the physics and the exhaust notes are
+all computed on the spot. It is built to run on an ordinary phone; no
+WebGPU required.
 
 **Live demo:** https://brgomd.github.io/engine-lab/
 
-## The engine
+## The engines
+
+### Lamborghini Aventador SVJ — L539 V12
 
 | | |
 | --- | --- |
@@ -23,41 +26,65 @@ required.
 | Factory reference | 720 Nm @ 6,750 rpm · 770 CV @ 8,500 rpm |
 | This model | 722 Nm @ 6,750 rpm · 768 CV @ 8,500 rpm |
 
+### Kawasaki Ninja H2R — supercharged inline-four
+
+| | |
+| --- | --- |
+| Layout | Inline-four, centrifugal supercharger |
+| Bore × stroke | 76.0 mm × 55.0 mm |
+| Displacement | 998 cc |
+| Compression ratio | 8.3:1 |
+| Firing order | 1-3-4-2 (every 180° of crank angle) |
+| Idle / limiter | ≈1,200 rpm / 14,000 rpm fuel cut |
+| Factory reference | 165 Nm @ 12,500 rpm · 310 hp @ 14,000 rpm |
+| This model | 164 Nm @ 12,500 rpm · 308 hp @ 14,000 rpm |
+
+The H2R's supercharger is part of the gas model, not a badge: pressure
+ratio rises with impeller speed (about 2.4× atmospheric at the limiter,
+impeller near 129,000 rpm), charge heating reduces air density, and the
+supercharger's drive power — roughly 40 kW at full speed — is drawn from
+the crank. Peak cylinder pressure reaches about 114 bar, against the
+V12's 78 bar. The factory's 326 hp ram-air figure is not modelled; the
+310 hp static figure is the calibration target.
+
 ## What is actually simulated
 
-This is not an animation with numbers pasted on. Every gauge, curve and sound
-is driven by the same simulation state:
+This is not an animation with numbers pasted on. Every gauge, curve and
+sound is driven by the same simulation state, for both engines:
 
-- **Exact slider-crank kinematics** for all twelve cylinders, with correct
+- **Exact slider-crank kinematics** for every cylinder, with correct
   connecting-rod angularity and piston-pin motion, checked by numeric
   self-tests (displacement, piston travel, rod-length invariant).
-- **The full 720° four-stroke cycle** per cylinder, phased by the real firing
+- **The full 720° four-stroke cycle** per cylinder, phased by the firing
   order, with valve-lift curves and spark advance.
 - **Cylinder pressure** from a polytropic model with Wiebe heat release,
   manifold filling lag, rpm-dependent throttle pressure drop and
-  heat-transfer loss. Peak pressure at full load is about 78 bar.
+  heat-transfer loss. On the H2R the manifold is fed by the modelled
+  supercharger, so boost, charge temperature and impeller speed are live
+  telemetry.
 - **Torque integrated from the pressure trace** over each 720° cycle, with
   cycle-mean torque, IMEP and BMEP derived from the simulated work — not
   from a lookup table.
 - **Engine behaviour:** starter cranking, governed idle, fuel-cut limiter,
-  seven gears with vehicle load, and temperature-driven cold-start idle.
+  gears with vehicle load, and temperature-driven cold-start idle.
 
 ## Things to try
 
-- **Fault Lab** — inject a misfire (cylinder 5 by default), an intake leak
-  or spark retard. Each fault acts on the gas model, so it shows up
-  everywhere at once: a misfire drops mean torque about 8.5%, roughens the
-  idle, kills that cylinder's flame and exhaust pulse, and breaks the firing
-  rhythm you hear. Freeze the healthy curves first with **Freeze A** and
-  watch the faulty ones diverge, with Δ torque and Δ IMEP readouts.
-- **Scenarios** — Cold Start, Dyno Pull, Launch Control (0–100 km/h in about
-  2.9 s from the clutch and traction model) and Tunnel Pull. Any manual
-  input interrupts a scenario.
-- **Listening positions** — Cabin, Engine Bay, Exhaust and Tunnel, each with
-  its own intake/exhaust mix, EQ and stereo treatment of the two banks.
+- **Fault Lab** — inject a misfire, an intake leak or spark retard. Each
+  fault acts on the gas model, so it shows up everywhere at once. A
+  misfire costs the V12 about 8.5% of mean torque; on the four-cylinder
+  H2R the same fault costs about 25%. On the H2R an intake leak becomes
+  a boost leak. Freeze the healthy curves first with **Freeze A** and watch
+  the faulty ones diverge, with Δ torque and Δ IMEP readouts.
+- **Scenarios** — Cold Start, Dyno Pull, Launch Control and Tunnel Pull,
+  adapted per engine. Any manual input interrupts a scenario.
+- **Listening positions** — Cabin/Rider, Engine Bay, Exhaust and Tunnel,
+  each with its own intake/exhaust mix and EQ. The H2R adds supercharger
+  whine pitched by impeller speed and a blow-off chirp on throttle lift.
 - **View modes** — Solid, Cutaway, X-Ray and Exploded, plus separate
   intake/exhaust visibility. Spark flash, flame growth and exhaust pulses
-  follow the combustion model and stay hidden in Solid mode, as they should.
+  follow the combustion model and stay hidden in Solid mode, as they
+  should.
 - **Instrumentation** — a 720° firing-order ring, live pressure and torque
   curves, click-to-inspect components with live state, cylinder isolation,
   slow motion and crank-angle stepping, cycle-data CSV export and a
@@ -72,19 +99,21 @@ interaction, as browsers require.
 ## Honesty notes
 
 Published figures — bore, stroke, compression ratio, firing order, peak
-torque and power — are used as-is. Values Lamborghini does not publish,
-such as connecting-rod length, cylinder spacing, gear ratios and friction,
-are labelled in the app's Model panel as assumptions rather than factory
-data. The calibration targets above are the model's own output, reported
-against the factory references so you can judge the gap yourself.
+torque and power — are used as-is. Values the manufacturers do not
+publish, such as connecting-rod length, cylinder spacing, gear ratios and
+friction, are labelled in the app's Model panel as assumptions rather
+than factory data. The calibration targets above are the model's own
+output, reported against the factory references so you can judge the gap
+yourself.
 
 This is an engineering model for study and enjoyment, not factory CAD and
-not a tuning tool. It is not affiliated with Automobili Lamborghini.
+not a tuning tool. It is not affiliated with Automobili Lamborghini or
+Kawasaki Heavy Industries.
 
 ## Roadmap
 
-- One-dimensional gas dynamics in the intake and exhaust, so pressure waves
-  and sound come from pipe lengths rather than approximations
+- One-dimensional gas dynamics in the intake and exhaust, so pressure
+  waves and sound come from pipe lengths rather than approximations
 - More faults: valve timing, low compression, overheating, fuel quality
   and knock
 - A fuller gearbox and vehicle model

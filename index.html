@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>V12 Engine Lab — Aventador SVJ 6.5 L539</title>
+<title>Engine Lab — Aventador SVJ V12 + Ninja H2R Supercharged</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
@@ -29,6 +29,12 @@
   .spec{color:#8b95a1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .spec b{color:#c9d1d9;font-weight:600}
   #fps{margin-left:auto;color:#7d8794;font-size:11.5px;white-space:nowrap;text-align:right}
+  #engineSeg{display:flex;border:1px solid #2a323b;border-radius:4px;overflow:hidden;flex:none}
+  #engineSeg button{background:#141920;border:0;border-right:1px solid #232a32;color:#93a0ad;
+    height:34px;min-height:34px;padding:0 12px;cursor:pointer;font-size:12.5px;font-weight:600;white-space:nowrap}
+  #engineSeg button:last-child{border-right:0}
+  #engineSeg button.on{background:#33270f;color:#f2c66d}
+  #engineSeg button.on.h2r{background:#0f2e1a;color:#8fe0a8}
   #fps b{color:#aeb8c2;font-weight:600}
 
   /* ---------- viewport ---------- */
@@ -78,6 +84,7 @@
     border-radius:3px;color:#aeb8c2;cursor:pointer;font-size:11.5px}
   #csvBtn:hover{background:#1d242c;color:#e6f0f8}
   #cylGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+  #cylGrid.four{grid-template-columns:repeat(4,1fr)}
   #cylGrid button{height:34px;min-height:34px;background:#141920;border:1px solid #262d35;border-radius:3px;
     color:#aeb8c2;font-size:12.5px;cursor:pointer;padding:0}
   #cylGrid button.sel{background:#3a2c10;border-color:#8a6a24;color:#f2c66d;font-weight:700}
@@ -162,6 +169,8 @@
     #topbar{gap:8px;padding:0 10px}
     #topbar h1{font-size:13px}
     #topbar h1 span{display:none}
+    #engineSeg button{padding:0 7px;font-size:11px;height:32px;min-height:32px}
+    #fps{display:none}
     #fps{font-size:10.5px}
     #side{border-left:0;border-top:1px solid #23282e;padding:8px 12px;gap:8px;overflow-y:auto;min-height:0}
     .grp>span{display:none}
@@ -194,8 +203,12 @@
 <body>
 
 <header id="topbar">
-  <h1>V12 ENGINE LAB <span>· Aventador SVJ 6.5 L539</span></h1>
-  <div class="spec"><b>60° V12</b> · 6,498 cc · bore 95.0 × stroke 76.4 mm · CR 11.8:1 · 720 Nm @ 6,750 · 770 CV @ 8,500</div>
+  <h1>ENGINE LAB <span id="engineSub">· Aventador SVJ 6.5 L539</span></h1>
+  <div id="engineSeg" role="group" aria-label="Engine selector">
+    <button data-engine="v12" class="on">Aventador SVJ V12</button>
+    <button data-engine="h2r" class="h2r">Ninja H2R Supercharged</button>
+  </div>
+  <div class="spec" id="specLine"><b>60° V12</b> · 6,498 cc · bore 95.0 × stroke 76.4 mm · CR 11.8:1 · 720 Nm @ 6,750 · 770 CV @ 8,500</div>
   <div id="fps" class="mono"><b id="fpsVal">—</b> fps · <span id="qualVal">auto</span></div>
 </header>
 
@@ -235,9 +248,9 @@
     <h2>Scenarios <span class="val">one click · any manual input cancels</span></h2>
     <div class="presetGrid">
       <button data-preset="cold">Cold Start<small>cold oil, fast idle settles as it warms</small></button>
-      <button data-preset="dyno">Dyno Pull<small>4th-gear full-throttle sweep, peak readout</small></button>
+      <button data-preset="dyno">Dyno Pull<small>full-throttle sweep, peak readout</small></button>
       <button data-preset="launch">Launch Control<small>hold, clutch release, 0–100 km/h timed</small></button>
-      <button data-preset="tunnel">Tunnel Pull<small>3rd-gear pull, tunnel listening position</small></button>
+      <button data-preset="tunnel">Tunnel Pull<small>full-throttle pull, tunnel listening position</small></button>
     </div>
     <div id="scenarioStatus" class="mono">Manual control. Pick a scenario or just start the engine.</div>
   </div>
@@ -258,6 +271,10 @@
       <div class="cell"><label>Road speed</label><output class="mono" id="tSpeed">0 <small>km/h</small></output></div>
       <div class="cell"><label>Oil temp</label><output class="mono" id="tOil">— <small>°C</small></output></div>
       <div class="cell"><label>Idle target</label><output class="mono" id="tIdle">— <small>rpm</small></output></div>
+      <div class="cell boostCell" style="display:none"><label>Boost</label><output class="mono" id="tBoost">— <small>bar</small></output></div>
+      <div class="cell boostCell" style="display:none"><label>Impeller</label><output class="mono" id="tImpeller">— <small>rpm</small></output></div>
+      <div class="cell boostCell" style="display:none"><label>Charge temp</label><output class="mono" id="tCharge">— <small>°C</small></output></div>
+      <div class="cell boostCell" style="display:none"><label>SC drive</label><output class="mono" id="tScPower">— <small>kW</small></output></div>
     </div>
   </div>
 
@@ -398,48 +415,104 @@ function lerp(a,b,t){return a+(b-a)*t;}
 function smoothstep(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 var DEG=Math.PI/180;
 
-/* ---------------- engine parameters (published L539/SVJ) ---------------- */
-var P={
-  bore:95.0,            // mm
-  stroke:76.4,          // mm
-  rod:140.0,            // mm  (assumed — not published)
-  spacing:107.0,        // mm  (assumed — not published)
-  compression:11.8,
-  bankHalf:30,          // deg from vertical (60° V)
-  idleRpm:850,
-  limiterRpm:8500,
-  pAtm:101.3,           // kPa
-  inertia:0.22,         // kg·m² crank + flywheel + clutch (model)
-  firingOrder:[1,12,4,9,2,11,6,7,3,10,5,8]
-};
-P.r=P.stroke/2;
-P.area=Math.PI/4*P.bore*P.bore;                 // mm²
-P.vdCyl=P.area*P.stroke;                        // mm³ per cylinder
-P.vClear=P.vdCyl/(P.compression-1);             // mm³
-P.vMax=P.vClear+P.vdCyl;
-
-/* Cylinders: station s=0..5 front→rear. Bank A (left, -30°) = 1..6,
-   bank B (right, +30°) = 12..7, so each crankpin serves a pair that
-   fires 60° apart, matching the published firing order.            */
-var CYL=[];           // index 0..11 for cylinder number-1
-var fireAngleOf={};
-P.firingOrder.forEach(function(n,i){fireAngleOf[n]=i*60;});
-for(var s=0;s<6;s++){
-  var z=(s-2.5)*P.spacing;
-  CYL.push({num:s+1,  bank:-1, station:s, z:z, fire:fireAngleOf[s+1]});
-  CYL.push({num:12-s, bank:+1, station:s, z:z, fire:fireAngleOf[12-s]});
+/* ---------------- engine parameters ----------------
+   Two engines share one gas/kinematics core. Published figures are
+   marked; everything else is a disclosed model assumption (see the
+   Model panel, which is rewritten per engine).                      */
+var ENGINES={
+v12:{
+  id:"v12",name:"Aventador SVJ V12",sub:"· Aventador SVJ 6.5 L539",
+  spec:"<b>60° V12</b> · 6,498 cc · bore 95.0 × stroke 76.4 mm · CR 11.8:1 · 720 Nm @ 6,750 · 770 CV @ 8,500",
+  layout:"vee",cylCount:12,bore:95.0,stroke:76.4,rod:140.0,spacing:107.0,
+  compression:11.8,bankHalf:30,idleRpm:850,limiterRpm:8500,pAtm:101.3,
+  inertia:0.22,firingOrder:[1,12,4,9,2,11,6,7,3,10,5,8],
+  supercharged:false,maxBoostPR:1,impellerRatio:0,
+  dpCoeff:10200,dpRef:9000,pressRef:8000,sparkBase:14,sparkGain:16,sparkRpmRef:7000,
+  burnBase:48,burnDrop:10,vePeakRpm:6650,veWidth:2850,veBase:0.855,veAmp:0.16,veDrop:0.035,veDropStart:0.93,
+  fric:[0.52,0.000115,6.5e-9],fricConst:6,starterTorque:140,catchRpm:400,
+  launchRpm:4800,clutchCap:[400,820],tractionG:1.02,dynoGear:4,clutchTime:1.15,clutchSlip:26,
+  gears:[{name:"N",ratio:0},{name:"1",ratio:3.91},{name:"2",ratio:2.47},
+    {name:"3",ratio:1.76},{name:"4",ratio:1.38},{name:"5",ratio:1.14},
+    {name:"6",ratio:0.94},{name:"7",ratio:0.79}],
+  finalDrive:3.0,wheelR:0.35,vehMass:1525,dragCdA:0.62,rollC:0.012,
+  pulsesPerRev:6,camYaw:2.42,camDist:1560,camTargetY:52,deckDist:225,flameDist:222,
+  modelNote:"Procedural simulation, not factory CAD. Exact slider-crank kinematics "+
+    "(x = r·cosθ + √(l² − r²·sin²θ)), 720° four-stroke cycle per cylinder, "+
+    "polytropic compression/expansion with Wiebe heat release, manifold "+
+    "filling lag, rpm-dependent throttle pressure drop and a heat-transfer "+
+    "loss factor. Instantaneous torque is Σ p·dV/dθ over all 12 cylinders; "+
+    "displayed cycle-mean torque, IMEP and BMEP are integrated from the "+
+    "actual simulation steps over the last 720° of crank rotation. "+
+    "Assumed, not published: rod length <b>140 mm</b>, cylinder spacing "+
+    "<b>107 mm</b>, gear ratios, friction curve and gas-exchange calibration."
+},
+h2r:{
+  id:"h2r",name:"Ninja H2R Supercharged",sub:"· Kawasaki Ninja H2R · supercharged inline-four",
+  spec:"<b>Supercharged inline-four</b> · 998 cc · bore 76.0 × stroke 55.0 mm · CR 8.3:1 · 165 Nm @ 12,500 · 310 hp @ 14,000 · boost ≈2.4× atm",
+  layout:"inline",cylCount:4,bore:76.0,stroke:55.0,rod:105.0,spacing:92.0,
+  compression:8.3,bankHalf:0,idleRpm:1200,limiterRpm:14000,pAtm:101.3,
+  inertia:0.045,firingOrder:[1,3,4,2],
+  supercharged:true,maxBoostPR:2.4,impellerRatio:9.2,compEff:0.72,scPowerKw:40,
+  dpCoeff:7450,dpRef:16000,pressRef:16000,sparkBase:10,sparkGain:18,sparkRpmRef:12000,
+  burnBase:44,burnDrop:12,vePeakRpm:12000,veWidth:3900,veBase:0.86,veAmp:0.15,veDrop:0.075,veDropStart:0.90,
+  fric:[0.46,0.000075,3.6e-9],fricConst:2.0,starterTorque:55,catchRpm:520,
+  launchRpm:8500,clutchCap:[80,60],tractionG:1.18,dynoGear:3,clutchTime:1.2,clutchSlip:70,
+  gears:[{name:"N",ratio:0},{name:"1",ratio:2.60},{name:"2",ratio:2.05},
+    {name:"3",ratio:1.68},{name:"4",ratio:1.42},{name:"5",ratio:1.23},
+    {name:"6",ratio:1.08}],
+  finalDrive:3.8,wheelR:0.31,vehMass:300,dragCdA:0.55,rollC:0.015,
+  pulsesPerRev:2,camYaw:0.85,camDist:1180,camTargetY:35,deckDist:152,flameDist:150,
+  modelNote:"Procedural simulation, not factory CAD. Same exact slider-crank + "+
+    "Wiebe/polytropic gas core as the V12, plus a centrifugal supercharger: "+
+    "pressure ratio rises roughly with impeller speed² to ≈<b>2.4× atmospheric "+
+    "absolute</b> at 14,000 rpm WOT, impeller at ≈9.2× crank speed (≈129,000 rpm), "+
+    "charge heating from compressor efficiency <b>0.72</b> reduces charge density "+
+    "in the gas model, and supercharger drive power (≈40 kW at redline, model "+
+    "estimate) is drawn from the crank before brake torque is reported. "+
+    "Published: 998 cc, 76.0 × 55.0 mm, CR 8.3:1, 165 Nm @ 12,500, 310 hp @ 14,000 "+
+    "(static, without ram air — the 326 hp ram-air figure is not modeled). "+
+    "Assumed, not published: rod length <b>105 mm</b>, cylinder spacing <b>92 mm</b>, "+
+    "idle 1,200 rpm, firing order 1-3-4-2 (standard flat-plane inline-four), "+
+    "gear ratios, 216 kg wet bike + rider ≈ <b>300 kg</b> vehicle model, "+
+    "friction and gas-exchange calibration. Mean piston speed at 14,000 rpm is "+
+    "25.7 m/s — higher than the V12 at its limiter (21.6 m/s) despite the short stroke."
+}};
+var P=null,CYL=[],fireAngleOf={},pinPhase=[],GEARS=[];
+function applyEngineParams(id){
+  P=ENGINES[id];
+  P.r=P.stroke/2;
+  P.area=Math.PI/4*P.bore*P.bore;
+  P.vdCyl=P.area*P.stroke;
+  P.vClear=P.vdCyl/(P.compression-1);
+  P.vMax=P.vClear+P.vdCyl;
+  GEARS=P.gears;
+  fireAngleOf={};
+  var interval=720/P.cylCount;
+  P.firingOrder.forEach(function(n,i){fireAngleOf[n]=i*interval;});
+  CYL=[];pinPhase=[];
+  if(P.layout==="vee"){
+    for(var st=0;st<6;st++){
+      var z=(st-2.5)*P.spacing;
+      CYL.push({num:st+1,bank:-1,station:st,z:z,fire:fireAngleOf[st+1]});
+      CYL.push({num:12-st,bank:+1,station:st,z:z,fire:fireAngleOf[12-st]});
+      pinPhase[st]=-P.bankHalf-fireAngleOf[st+1];
+    }
+  }else{
+    for(var st2=0;st2<P.cylCount;st2++){
+      var z2=(st2-(P.cylCount-1)/2)*P.spacing;
+      CYL.push({num:st2+1,bank:0,station:st2,z:z2,fire:fireAngleOf[st2+1]});
+      /* flat-plane crank: pins 1&4 up together, 2&3 down */
+      pinPhase[st2]=-fireAngleOf[st2+1];
+    }
+  }
+  CYL.sort(function(a,b){return a.num-b.num;});
+  CYL.forEach(function(c){
+    c.axis=[Math.sin(c.bank*P.bankHalf*DEG),Math.cos(c.bank*P.bankHalf*DEG)];
+    c.perp=[c.axis[1],-c.axis[0]];
+    if(c.bank!==0&&c.perp[0]*c.bank<0){c.perp=[-c.perp[0],-c.perp[1]];}
+  });
+  buildCycleTables();
 }
-CYL.sort(function(a,b){return a.num-b.num;});
-CYL.forEach(function(c){
-  c.axis=[Math.sin(c.bank*P.bankHalf*DEG),Math.cos(c.bank*P.bankHalf*DEG)]; // XY unit
-  c.perp=[c.axis[1],-c.axis[0]];                                            // XY, pointing outward-ish
-  if(c.perp[0]*c.bank<0){c.perp=[-c.perp[0],-c.perp[1]];}
-});
-/* crankpin phase per station: pin aligns with bank-A axis (-30°) when
-   cylinder A is at firing TDC. Angle measured from +Y toward +X.   */
-var pinPhase=[];
-for(var s2=0;s2<6;s2++){ pinPhase[s2]=-P.bankHalf-fireAngleOf[s2+1]; }
-
 /* ---------------- slider-crank kinematics (exact) ---------------- */
 /* a = crank angle from TDC (rad). Returns pin distance from crank
    centre along the cylinder axis, mm.                               */
@@ -466,7 +539,9 @@ var tabDV=new Float64Array(CYCLE_TABLE_N+1);
 var tabComp=new Float64Array(CYCLE_TABLE_N+1); /* (vMax/V)^1.30 */
 var tabExp=new Float64Array(CYCLE_TABLE_N+1);  /* (vClear/V)^1.27 */
 var tabHeat=new Float64Array(CYCLE_TABLE_N+1); /* (vClear/V)^1.20 */
-(function buildCycleTables(){
+var CR_POW_130=1;
+function buildCycleTables(){
+  CR_POW_130=Math.pow(P.compression,1.30);
   for(var i=0;i<=CYCLE_TABLE_N;i++){
     var a=(i%CYCLE_TABLE_N)*0.5*DEG;
     var V=cylVolume(a);
@@ -476,7 +551,7 @@ var tabHeat=new Float64Array(CYCLE_TABLE_N+1); /* (vClear/V)^1.20 */
     tabExp[i]=Math.pow(P.vClear/V,1.27);
     tabHeat[i]=Math.pow(P.vClear/V,1.20);
   }
-})();
+}
 function tableAt(tab,alphaDeg){
   var x=((alphaDeg%360)+360)%360*2;
   var i=Math.floor(x),f=x-i;
@@ -494,7 +569,6 @@ function wiebe(delta,spark,dur){
   if(t>1.4)t=1.4;
   return 1-Math.exp(-6.9*t*t*t);
 }
-var CR_POW_130=Math.pow(P.compression,1.30);
 function pressureAt(beta,prm,cylNum){
   var b=((beta%720)+720)%720;
   if(b>=360&&b<540){                       /* intake */
@@ -520,7 +594,7 @@ function exhaustOpenPressure(prm,cylNum){
 /* instantaneous indicated torque, Nm: Σ (p−p_atm)·dV/dθ */
 function indicatedTorque(theta,prm){
   var T=0;
-  for(var i=0;i<12;i++){
+  for(var i=0;i<P.cylCount;i++){
     var beta=theta-CYL[i].fire;
     T+=(pressureAt(beta,prm,CYL[i].num)-P.pAtm)*tableAt(tabDV,beta);
   }
@@ -536,12 +610,13 @@ function meanIndicatedTorque(prm){
 function volumetricEff(rpm){
   /* Tuned-intake shape: peak trapping near the published torque peak,
      with a gentler high-rpm fall-off than v1. Calibration, not factory data. */
-  var d=(rpm-6650)/2850;
-  return 0.855+0.16*Math.exp(-d*d)-0.035*smoothstep(7900,8900,rpm);
+  var d=(rpm-P.vePeakRpm)/P.veWidth;
+  return P.veBase+P.veAmp*Math.exp(-d*d)
+    -(P.veDrop||0.035)*smoothstep(P.limiterRpm*(P.veDropStart||0.93),P.limiterRpm*1.05,rpm);
 }
 function frictionTorque(rpm,coldFactor){ /* fmep model → Nm */
-  var fmepBar=0.52+0.000115*rpm+6.5e-9*rpm*rpm;
-  return (fmepBar*1e5*(12*P.vdCyl*1e-9)/(4*Math.PI)+6)*(coldFactor||1);
+  var fmepBar=P.fric[0]+P.fric[1]*rpm+P.fric[2]*rpm*rpm;
+  return (fmepBar*1e5*(P.cylCount*P.vdCyl*1e-9)/(4*Math.PI)+P.fricConst)*(coldFactor||1);
 }
 function coldFrictionFactor(){
   /* cold oil is viscous: friction rises as oil temperature falls */
@@ -555,51 +630,77 @@ function idleTargetRpm(){
    intake restriction: at wide-open throttle the pressure drop across the
    throttles/airbox grows with airflow (~rpm²), so MAP falls below ambient
    at high rpm instead of sitting at 101.3 kPa. */
+/* Centrifugal supercharger: pressure ratio grows ~ impeller speed².
+   At 14,000 rpm WOT the H2R plenum reaches ≈2.4× atmospheric absolute. */
+function boostPR(rpm){
+  if(!P.supercharged)return 1;
+  var x=clamp(rpm/P.limiterRpm,0,1.05);
+  return 1+(P.maxBoostPR-1)*x*x;
+}
+function plenumPressure(rpm){return P.pAtm*boostPR(rpm);}
+/* Compressor outlet temperature from isentropic rise / efficiency. */
+function chargeTempK(rpm){
+  var pr=boostPR(rpm);
+  return 293*(1+(Math.pow(pr,0.286)-1)/(P.compEff||0.72));
+}
+/* Supercharger drive power drawn from the crank (parasitic).
+   ~40 kW at redline WOT (model estimate); scales ~rpm³ because both
+   pressure ratio and mass flow rise with speed. */
+function scTorque(rpm,throttle){
+  if(!P.supercharged||rpm<200)return 0;
+  var kw=P.scPowerKw*Math.pow(clamp(rpm/P.limiterRpm,0,1.05),3)*(0.35+0.65*throttle);
+  return kw*1000/(rpm*2*Math.PI/60);
+}
 function manifoldTarget(throttle,rpm){
+  if(P.supercharged){
+    var pPlenum=plenumPressure(rpm);
+    var base2=32+(pPlenum-32)*Math.pow(throttle,1.35);
+    var drop2=(1+5*Math.pow(clamp(rpm,0,P.limiterRpm*1.06)/P.limiterRpm,2))*throttle*throttle;
+    return clamp(base2-drop2,28,pPlenum);
+  }
   var base=32+(P.pAtm-32)*Math.pow(throttle,1.35);
-  var drop=(1+5*Math.pow(clamp(rpm,0,9000)/8500,2))*throttle*throttle;
+  var drop=(1+5*Math.pow(clamp(rpm,0,P.limiterRpm*1.06)/P.limiterRpm,2))*throttle*throttle;
   return clamp(base-drop,28,P.pAtm);
 }
 /* Fraction of gross heat release lost to the walls. Less time per cycle at
    high rpm → smaller loss; more load → hotter gas → larger loss. */
 function heatLossFraction(rpm,pInt){
-  return clamp(0.058-0.028*clamp(rpm/8500,0,1)+0.012*(pInt/P.pAtm),0.025,0.075);
+  return clamp(0.058-0.028*clamp(rpm/P.limiterRpm,0,1)+0.012*(pInt/P.pAtm),0.025,0.09);
 }
 /* Net combustion pressure-rise amplitude at an operating point. The gross
    coefficient is a calibration constant chosen so the model reproduces the
    published 720 Nm / 770 CV after throttle drop, heat loss and friction. */
 function combustionDpMax(rpm,pInt,fuelFactor){
   var dilution=0.25+0.75*smoothstep(30,75,pInt);
-  return 10200*volumetricEff(rpm)*(pInt/P.pAtm)*dilution*
+  /* boosted charge is hot: density gain is less than pressure gain */
+  var density=P.supercharged?293/chargeTempK(rpm):1;
+  return P.dpCoeff*volumetricEff(rpm)*(pInt/P.pAtm)*density*dilution*
          (1-heatLossFraction(rpm,pInt))*fuelFactor;
 }
 function steadyPrm(rpm,throttle,opts){
   opts=opts||{};
   var leak=opts.leak||0;
   var pInt=manifoldTarget(throttle,rpm)+leak*22*(1-throttle);
-  pInt=clamp(pInt,28,P.pAtm);
+  if(P.supercharged)pInt-=leak*0.5*Math.max(0,pInt-P.pAtm)*throttle; /* boost leak */
+  pInt=clamp(pInt,28,P.supercharged?plenumPressure(rpm):P.pAtm);
   var lean=1-0.22*leak*(1-throttle*0.6);
   var prm={pInt:pInt,dpMax:combustionDpMax(rpm,pInt,lean),
-           spark:14+16*Math.min(rpm/7000,1)-4*throttle-(opts.retard||0),
-           burnDur:48-10*Math.min(rpm/8500,1),pEvo:0,
+           spark:P.sparkBase+P.sparkGain*Math.min(rpm/P.sparkRpmRef,1)-4*throttle-(opts.retard||0),
+           burnDur:P.burnBase-P.burnDrop*Math.min(rpm/P.limiterRpm,1),pEvo:0,
            misfireCyl:opts.misfireCyl||0};
   prm.pEvo=exhaustOpenPressure(prm);
   return prm;
 }
 
 /* ---------------- simulation state ---------------- */
-var GEARS=[ /* model ratios, 7-speed ISR style; 0 = neutral */
-  {name:"N",ratio:0},{name:"1",ratio:3.91},{name:"2",ratio:2.47},
-  {name:"3",ratio:1.76},{name:"4",ratio:1.38},{name:"5",ratio:1.14},
-  {name:"6",ratio:0.94},{name:"7",ratio:0.79}
-];
-var FINAL_DRIVE=3.0, WHEEL_R=0.35, VEH_MASS=1525;
+applyEngineParams("v12");
 var S={
+  engine:"v12",boostBar:0,impellerRpm:0,chargeTempC:20,scPowerKw:0,bovTimer:0,
   mode:"off",            /* off | cranking | running | stopping */
   theta:20,              /* crank angle deg, 0..720 */
   rpm:0, throttle:0, throttleTarget:0, sliderThrottle:0, holdThrottle:false,
   gear:0, paused:false, speed:1,
-  pInt:P.pAtm, spark:14, burnDur:48, dpMax:0, fuelCut:false,
+  pInt:101.3, spark:14, burnDur:48, dpMax:0, fuelCut:false,
   idleI:0.06, catchFactor:0,
   tIndMean:0, tIndInst:0, tFric:0, tFricMean:0, tLoad:0, roadKmh:0,
   imepBar:0, bmepBar:0, cycleAngleDeg:0,
@@ -665,7 +766,7 @@ function pushCycleWork(dThetaRad,tInd,tFric){
   S.cycleAngleDeg=angle/DEG;
   S.tIndMean=cycleWindow.workInd/angle;
   S.tFricMean=cycleWindow.workFric/angle;
-  var vdM3=12*P.vdCyl*1e-9;
+  var vdM3=P.cylCount*P.vdCyl*1e-9;
   /* Work per 720° cycle / displaced volume. While the window is still
      filling (<720° since start) scale the partial work to a full cycle. */
   var scale=target/angle;
@@ -681,23 +782,23 @@ function currentPrm(){
 function gearLoadAndInertia(){
   var g=GEARS[S.gear];
   if(!g.ratio)return{load:0,inertia:P.inertia,speed:S.clutchActive?S.launchSpeed*3.6:0};
-  var total=g.ratio*FINAL_DRIVE;
+  var total=g.ratio*P.finalDrive;
   if(S.clutchActive){
     /* Viscous clutch coupling: transmitted torque follows slip between
        crank and the wheel speed reflected through the gear; the vehicle
        speed is its own state, integrated in stepSim. This is what makes
        launch (and the 0–100 time) a model result, not an animation. */
     var omega=S.rpm*2*Math.PI/60;
-    var wheelRef=S.launchSpeed/WHEEL_R*total;
-    var capacity=400+820*S.clutchEngage;
-    var tClutch=capacity*Math.tanh((omega-wheelRef)/26);
+    var wheelRef=S.launchSpeed/P.wheelR*total;
+    var capacity=P.clutchCap[0]+P.clutchCap[1]*S.clutchEngage;
+    var tClutch=capacity*Math.tanh((omega-wheelRef)/P.clutchSlip);
     return{load:tClutch,inertia:P.inertia,speed:S.launchSpeed*3.6,
            clutchTorque:tClutch,total:total};
   }
-  var v=S.rpm/60/total*2*Math.PI*WHEEL_R;         /* m/s */
-  var drag=0.5*1.225*0.62*v*v+VEH_MASS*9.81*0.012;/* N */
-  var load=drag*WHEEL_R/total/0.92;                /* Nm at crank */
-  var jVeh=VEH_MASS*WHEEL_R*WHEEL_R/(total*total);
+  var v=S.rpm/60/total*2*Math.PI*P.wheelR;         /* m/s */
+  var drag=0.5*1.225*P.dragCdA*v*v+P.vehMass*9.81*P.rollC;/* N */
+  var load=drag*P.wheelR/total/0.92;                /* Nm at crank */
+  var jVeh=P.vehMass*P.wheelR*P.wheelR/(total*total);
   return{load:load,inertia:P.inertia+jVeh,speed:v*3.6};
 }
 function updateGasParams(dt){
@@ -724,16 +825,21 @@ function updateGasParams(dt){
     /* unmetered air downstream of the throttles: MAP rises most at idle,
        with a hunting oscillation as the idle governor fights it */
     pTarget+=S.intakeLeak*24*(1-S.throttle);
+    if(P.supercharged)pTarget-=S.intakeLeak*0.5*Math.max(0,pTarget-P.pAtm)*S.throttle;
     if(S.throttle<0.12)pTarget+=S.intakeLeak*5.5*Math.sin(S.time*8.5);
-    pTarget=clamp(pTarget,28,P.pAtm);
+    pTarget=clamp(pTarget,28,P.supercharged?plenumPressure(S.rpm):P.pAtm);
   }
-  var tau=clamp(0.17-0.09*S.throttle-0.05*clamp(S.rpm/8500,0,1),0.045,0.18);
+  var tau=clamp(0.17-0.09*S.throttle-0.05*clamp(S.rpm/P.limiterRpm,0,1),0.045,0.18);
   S.pInt+=(pTarget-S.pInt)*(1-Math.exp(-dt/tau));
-  S.spark=14+16*Math.min(S.rpm/7000,1)-4*S.throttle-S.sparkRetard;
-  S.burnDur=48-10*Math.min(S.rpm/8500,1);
+  S.spark=P.sparkBase+P.sparkGain*Math.min(S.rpm/P.sparkRpmRef,1)-4*S.throttle-S.sparkRetard;
+  S.burnDur=P.burnBase-P.burnDrop*Math.min(S.rpm/P.limiterRpm,1);
+  S.impellerRpm=P.supercharged?S.rpm*P.impellerRatio:0;
+  S.boostBar=Math.max(0,(S.pInt-P.pAtm)/100);
+  S.chargeTempC=chargeTempK(S.rpm)-273.15;
+  S.scPowerKw=scTorque(S.rpm,S.throttle)*S.rpm*2*Math.PI/60/1000;
 
   if(S.rpm>=P.limiterRpm)S.fuelCut=true;
-  else if(S.rpm<=8280)S.fuelCut=false;
+  else if(S.rpm<=P.limiterRpm-220)S.fuelCut=false;
 
   var fuel=(S.mode==="running"||S.mode==="cranking")&&!S.fuelCut?1:0;
   /* Idle overspeed trim: with no driver demand in neutral the ECU pulls
@@ -743,20 +849,20 @@ function updateGasParams(dt){
     var over=S.rpm-(idleTargetRpm()+260);
     if(over>0)fuel*=clamp(1-over/650,0.30,1); /* ECU idle spark/fuel trim */
   }
-  if(S.scenario==="launch"&&S.launchPhase==="hold"&&S.rpm>LAUNCH_RPM+120)
-    fuel*=clamp((LAUNCH_RPM+420-S.rpm)/300,0,1); /* launch limiter modulation */
+  if(S.scenario==="launch"&&S.launchPhase==="hold"&&S.rpm>P.launchRpm+120)
+    fuel*=clamp((P.launchRpm+420-S.rpm)/300,0,1); /* launch limiter modulation */
   var lean=1-0.22*S.intakeLeak*(1-S.throttle*0.6);
   if(S.intakeLeak>0&&S.throttle<0.12)
     lean*=1+0.07*S.intakeLeak*Math.sin(S.time*8.5+1.3); /* hunting mixture */
   S.dpMax=combustionDpMax(S.rpm,S.pInt,fuel*S.catchFactor*lean);
 }
-var LAUNCH_RPM=4800;
+
 var exhaustPulses=[]; /* {cyl,bank,station,p,intensity} spawned at blowdown */
 function spawnExhaustPulse(cyl){
   if(exhaustPulses.length>30)exhaustPulses.shift();
   var mis=S.misfireOn&&cyl.num===S.misfireCyl;
   exhaustPulses.push({cyl:cyl.num,bank:cyl.bank,station:cyl.station,p:0,
-    intensity:mis?0.12:clamp(0.35+S.dpMax/9000,0,1.15)});
+    intensity:mis?0.12:clamp(0.35+S.dpMax/P.dpRef,0,1.15)});
 }
 function updateScenario(dt){
   if(!S.scenario){S.scenarioThrottle=0;return;}
@@ -771,11 +877,11 @@ function updateScenario(dt){
   }else if(S.scenario==="dyno"){
     if(S.mode!=="running"){S.scenarioThrottle=0;return;}
     S.scenarioThrottle=S.scenarioT<0.6?S.scenarioT/0.6:1;
-    if(brakeT>S.peakTorque&&S.rpm>2500&&S.rpm<8520){S.peakTorque=brakeT;S.peakRpm=S.rpm;}
-    if(cv>S.peakPowerCv&&S.rpm<8520)S.peakPowerCv=cv;
+    if(brakeT>S.peakTorque&&S.rpm>2500&&S.rpm<P.limiterRpm+20){S.peakTorque=brakeT;S.peakRpm=S.rpm;}
+    if(cv>S.peakPowerCv&&S.rpm<P.limiterRpm+20)S.peakPowerCv=cv;
     S.scenarioStatus="Dyno Pull · "+Math.round(S.rpm)+" rpm · "+
       Math.round(brakeT)+" Nm · "+Math.round(cv)+" CV";
-    if((S.rpm>8380&&S.scenarioT>2)||S.scenarioT>26){
+    if((S.rpm>P.limiterRpm-120&&S.scenarioT>2)||S.scenarioT>26){
       endScenario("Dyno Pull complete · cycle-mean peak (transient sweep) "+Math.round(S.peakTorque)+
         " Nm @ "+Math.round(S.peakRpm)+" rpm · peak "+Math.round(S.peakPowerCv)+" CV");
     }
@@ -784,22 +890,25 @@ function updateScenario(dt){
     S.scenarioThrottle=1;
     S.scenarioStatus="Tunnel Pull · gear "+GEARS[S.gear].name+" · "+
       Math.round(S.rpm)+" rpm · "+Math.round(S.roadKmh)+" km/h";
-    if(S.rpm>8350||S.scenarioT>14)endScenario("Tunnel Pull complete · "+Math.round(S.roadKmh)+" km/h");
+    if(S.rpm>P.limiterRpm-150||S.scenarioT>14)endScenario("Tunnel Pull complete · "+Math.round(S.roadKmh)+" km/h");
   }else if(S.scenario==="launch"){
     if(S.launchPhase==="hold"){
       if(S.mode!=="running"){S.scenarioThrottle=0;return;}
-      S.scenarioThrottle=clamp(0.30+(LAUNCH_RPM-S.rpm)/2600,0,1);
-      S.scenarioStatus="Launch Control · holding "+Math.round(S.rpm)+" / "+LAUNCH_RPM+" rpm";
+      S.scenarioThrottle=clamp(0.30+(P.launchRpm-S.rpm)/2600,0,1);
+      S.scenarioStatus="Launch Control · holding "+Math.round(S.rpm)+" / "+P.launchRpm+" rpm";
       if(S.scenarioT>2.4){
         S.launchPhase="release";S.launchTimer=0;S.launchTime100=0;
         S.gear=1;S.clutchActive=true;S.clutchEngage=0;S.launchSpeed=0;
         if(typeof syncGearUI==="function")syncGearUI();
       }
     }else if(S.launchPhase==="release"){
-      S.scenarioThrottle=1;
+      /* bike launch control modulates throttle to hold revs while the
+         clutch slips; the car model keeps full throttle */
+      S.scenarioThrottle=(P.layout==="inline"&&S.clutchEngage<1)
+        ?clamp(0.62+(P.launchRpm+1400-S.rpm)/3200,0.25,1):1;
       S.launchTimer+=dt;
-      S.clutchEngage=clamp(S.clutchEngage+dt/1.15,0,1);
-      if(S.rpm>8320&&S.gear<2){S.gear=2;if(typeof syncGearUI==="function")syncGearUI();}
+      S.clutchEngage=clamp(S.clutchEngage+dt/P.clutchTime,0,1);
+      if(S.rpm>P.limiterRpm-180&&S.gear<2){S.gear=2;if(typeof syncGearUI==="function")syncGearUI();}
       S.scenarioStatus="Launch · "+Math.round(S.roadKmh)+" km/h · "+
         S.launchTimer.toFixed(2)+" s · clutch "+Math.round(S.clutchEngage*100)+"%";
       if(S.roadKmh>=100&&!S.launchTime100){
@@ -814,7 +923,7 @@ function updateScenario(dt){
 function endScenario(msg){
   if(S.clutchActive&&GEARS[S.gear].ratio){
     /* hand back to the locked-gear model at the same road speed */
-    S.rpm=S.launchSpeed/WHEEL_R*GEARS[S.gear].ratio*FINAL_DRIVE*60/(2*Math.PI);
+    S.rpm=S.launchSpeed/P.wheelR*GEARS[S.gear].ratio*P.finalDrive*60/(2*Math.PI);
     S.roadKmh=S.launchSpeed*3.6;
   }
   S.scenario=null;S.scenarioThrottle=0;S.launchPhase="";
@@ -833,13 +942,13 @@ function startScenario(name){
     }
     S.scenarioStatus="Cold Start · cranking a cold engine";
   }else if(name==="dyno"){
-    S.gear=4;if(S.rpm<2300)S.rpm=2300;
+    S.gear=P.dynoGear;if(S.rpm<P.limiterRpm*0.27)S.rpm=P.limiterRpm*0.27;
     if(S.mode!=="running"){S.mode="running";S.catchFactor=1;}
     if(typeof syncGearUI==="function")syncGearUI();
     S.scenarioStatus="Dyno Pull · loading 4th gear";
   }else if(name==="tunnel"){
     S.gear=3;S.listen="tunnel";
-    if(S.rpm<3400)S.rpm=3400;
+    if(S.rpm<P.limiterRpm*0.4)S.rpm=P.limiterRpm*0.4;
     if(S.mode!=="running"){S.mode="running";S.catchFactor=1;}
     if(typeof syncGearUI==="function")syncGearUI();
     if(typeof syncListenUI==="function")syncListenUI();
@@ -861,13 +970,15 @@ function stepSim(dt){
   if(S.mode==="running"&&S.fuelCut&&S.throttle>0.6&&S.popTimer<=0){
     S.popTimer=0.22;S.popLevel=1;
   }
-  if(S.mode==="running"&&S.prevThrottle>0.75&&S.throttle<0.25&&S.rpm>5200){
+  if(S.mode==="running"&&S.prevThrottle>0.75&&S.throttle<0.25&&S.rpm>P.limiterRpm*0.6){
     S.popTimer=0.3;S.popLevel=0.8;
+    if(P.supercharged&&S.boostBar>0.25)S.bovTimer=0.45; /* blow-off dump */
   }
+  S.bovTimer=Math.max(0,S.bovTimer-dt);
   S.prevThrottle=S.throttle;
   S.popTimer=Math.max(0,S.popTimer-dt);
   /* exhaust pulses travel faster with rpm and gas temperature */
-  var pulseSpeed=dt*(0.5+clamp(S.rpm/8500,0,1)*1.7)*(0.75+clamp(S.exhTemp/900,0,0.6));
+  var pulseSpeed=dt*(0.5+clamp(S.rpm/P.limiterRpm,0,1)*1.7)*(0.75+clamp(S.exhTemp/900,0,0.6));
   for(var pi=exhaustPulses.length-1;pi>=0;pi--){
     exhaustPulses[pi].p+=pulseSpeed;
     if(exhaustPulses[pi].p>1)exhaustPulses.splice(pi,1);
@@ -887,11 +998,11 @@ function stepSim(dt){
     S.tLoad=gl.load;S.roadKmh=gl.speed;
     var tInd=(S.mode==="off")?0:indicatedTorque(S.theta,prm);
     S.tIndInst=tInd;
-    var tFric=S.rpm>1?frictionTorque(S.rpm,coldFrictionFactor()):0;
+    var tFric=S.rpm>1?frictionTorque(S.rpm,coldFrictionFactor())+scTorque(S.rpm,S.throttle):0;
     S.tFric=tFric;
     var tStarter=0;
     if(S.mode==="cranking"){
-      tStarter=clamp((360-S.rpm)*0.6,0,140); /* starter motor, one-way clutch */
+      tStarter=clamp((360-S.rpm)*0.6,0,P.starterTorque); /* starter motor, one-way clutch */
     }
     var tNet=tInd-tFric-gl.load+tStarter;
     var domega=tNet/gl.inertia*h;
@@ -903,16 +1014,16 @@ function stepSim(dt){
     S.theta=(S.theta+dThetaRad/DEG)%720;
     if(S.clutchActive&&gl.clutchTorque!==undefined){
       var v=S.launchSpeed;
-      var dragF=0.5*1.225*0.62*v*v+VEH_MASS*9.81*0.012;
-      var tractive=Math.min(gl.clutchTorque*gl.total*0.92/WHEEL_R,
-                            1.02*VEH_MASS*9.81); /* tyre traction limit */
-      S.launchSpeed=Math.max(0,v+(tractive-dragF)/VEH_MASS*h);
+      var dragF=0.5*1.225*P.dragCdA*v*v+P.vehMass*9.81*P.rollC;
+      var tractive=Math.min(gl.clutchTorque*gl.total*0.92/P.wheelR,
+                            P.tractionG*P.vehMass*9.81); /* traction / wheelie limit */
+      S.launchSpeed=Math.max(0,v+(tractive-dragF)/P.vehMass*h);
       S.roadKmh=S.launchSpeed*3.6;
     }
     /* blowdown crossing (beta=180°) spawns that cylinder's exhaust pulse */
     if(S.mode==="running"&&dThetaRad>0){
       var swept=dThetaRad/DEG;
-      for(var ci2=0;ci2<12;ci2++){
+      for(var ci2=0;ci2<P.cylCount;ci2++){
         var ev=(CYL[ci2].fire+180)%720;
         var rel=((ev-prevTheta)%720+720)%720;
         if(rel>0&&rel<=swept)spawnExhaustPulse(CYL[ci2]);
@@ -924,7 +1035,7 @@ function stepSim(dt){
   if(S.mode==="cranking"){
     S.crankTimer+=dt;
     S.catchFactor=clamp((S.rpm-60)/220,0,1); /* combustion catch ramp */
-    if(S.rpm>400){S.mode="running";S.catchFactor=1;}
+    if(S.rpm>P.catchRpm){S.mode="running";S.catchFactor=1;}
     else if(S.crankTimer>4){S.mode="stopping";}
   }else if(S.mode==="running"){
     S.catchFactor=1;
@@ -936,7 +1047,7 @@ function stepSim(dt){
   }
   /* firing flash bookkeeping for visuals/audio */
   var firedNow=0;
-  for(var c=0;c<12;c++){
+  for(var c=0;c<P.cylCount;c++){
     var beta=((S.theta-CYL[c].fire)%720+720)%720;
     if(beta<26&&S.dpMax>400&&!(S.misfireOn&&CYL[c].num===S.misfireCyl)){
       var w=wiebe(beta,S.spark,S.burnDur);
@@ -945,9 +1056,9 @@ function stepSim(dt){
   }
   S.flash=firedNow;
   /* temperatures: first-order lags toward load-dependent targets */
-  var loadF=clamp(S.dpMax/9000,0,1);
+  var loadF=clamp(S.dpMax/P.dpRef,0,1);
   var exhTarget=S.mode==="running"||S.mode==="cranking"
-    ? 320+560*loadF*Math.pow(clamp(S.rpm/8500,0,1),0.45)+90*S.throttle
+    ? 320+560*loadF*Math.pow(clamp(S.rpm/P.limiterRpm,0,1),0.45)+90*S.throttle
       +S.sparkRetard*11                       /* late burn → hotter exhaust */
       -(S.misfireOn?55:0)                     /* one cylinder not firing */
       +S.intakeLeak*35*(1-S.throttle)         /* lean idle */
@@ -1248,7 +1359,7 @@ function coverAlpha(){
 var cylState=CYL.map(function(){return{};});
 function updateKinematics(){
   var prm=currentPrm();
-  for(var i=0;i<12;i++){
+  for(var i=0;i<P.cylCount;i++){
     var c=CYL[i],st=cylState[i];
     st.beta=((S.theta-c.fire)%720+720)%720;
     st.alpha=(st.beta%360)*DEG;
@@ -1281,8 +1392,8 @@ function valveLift(beta,timing){
 }
 function valveCentreBeta(timing){return (timing.open+timing.close)/2;}
 
-function buildEngine(){
-  var i,c,st;
+function addFloorAndShadow(){
+  var i;
   /* ---------- floor + contact shadow (textured) ---------- */
   var floorGeo=new Geo();
   (function(){
@@ -1306,6 +1417,11 @@ function buildEngine(){
   addMesh(shadowGeo,{c:[0,0,0],metal:0,rough:1},
           {texture:"shadow",transparent:true,depthWrite:false,order:-1,
            alpha:function(){return 0.62;}});
+}
+function buildEngine(){
+  var i,c,st;
+  addFloorAndShadow();
+  if(P.layout==="inline"){buildH2R();return;}
 
   /* ---------- shell assemblies: block, heads, pan, covers ----------
      Split by assembly so Exploded mode can separate them; each is one
@@ -1439,7 +1555,7 @@ function buildEngine(){
       emissive:function(){
         var heat=clamp((S.exhTemp-320)/650,0,1);
         var pulse=0;
-        for(var k=0;k<12;k++){
+        for(var k=0;k<P.cylCount;k++){
           if(CYL[k].bank!==bank)continue;
           var beta=cylState[k].beta||0;
           if(beta>180&&beta<330)
@@ -1657,7 +1773,7 @@ function buildEngine(){
       transparent:true,additive:true,depthWrite:false,order:9,
       alpha:function(){return clamp(burned(),0,1)*0.62;},
       emissive:function(){
-        var w=burned(),pr=clamp(cylState[idx].pressure/8000,0,1);
+        var w=burned(),pr=clamp(cylState[idx].pressure/P.pressRef,0,1);
         return [w*(1.2+1.6*pr),w*(0.5+0.7*pr),w*0.18];
       },
       matrix:function(){
@@ -1689,16 +1805,380 @@ function buildEngine(){
     });
   });
 
-  /* ---------- exhaust pulses ----------
-     One additive packet per blowdown event, travelling port → header →
-     collector → tailpipe. Spawned by the simulation at beta=180°, speed
-     from rpm/exhaust temperature, intensity from load; a misfiring
-     cylinder's packet is barely visible. Pool is fixed-size and only
-     live packets draw, so the cost scales with events, not cylinders. */
+  addExhaustPulses();
+}
+
+
+/* =====================================================================
+   Kawasaki Ninja H2R — transverse supercharged inline-four.
+   Crank axis +Z (transverse), cylinders vertical, exhaust at +X
+   (front), intake + supercharger at −X (rear). All dimensions mm,
+   proportions from published bore/stroke/spacing assumptions above.
+   ===================================================================== */
+var impellerAngle=0;
+function buildH2R(){
+  var i;
+  function shellMesh(geo,explodeVec,mat){
+    addMesh(geo,mat||MAT.cast,{transparent:true,order:6,depthWrite:false,
+      alpha:shellAlpha,explode:explodeVec});
+  }
+  /* crankcase + gearbox hint + sump */
+  var block=new Geo();
+  block.prism(mIdent(),
+    [[-118,-58],[104,-58],[118,30],[96,142],[-84,142],[-116,60]],-196,196,[0.94,0.96,0.99]);
+  block.box(mMul(mTrans(-128,-6,0),mScale(86,150,300)),[0.82,0.84,0.88]); /* gearbox */
+  shellMesh(block,[0,0,0]);
+  var pan=new Geo();
+  pan.prism(mIdent(),[[-86,-118],[-52,-140],[66,-140],[96,-112],[104,-58],[-104,-58]],
+            -168,168,[0.72,0.74,0.78]);
+  shellMesh(pan,[0,-130,0]);
+  /* cylinder head + DOHC cam cover (Kawasaki green accent stripe) */
+  var head=new Geo();
+  head.box(mMul(mTrans(0,172,0),mScale(168,62,392)),[1,1,1]);
+  head.box(mMul(mTrans(88,150,0),mScale(14,44,392)),[0.85,0.87,0.9]);
+  shellMesh(head,[0,120,0]);
+  var cover=new Geo();
+  cover.box(mMul(mTrans(0,228,0),mScale(152,52,384)),[1,1,1]);
+  for(i=0;i<5;i++)
+    cover.box(mMul(mTrans(0,257,-152+i*76),mScale(138,7,15)),[1.25,1.25,1.3]);
+  addMesh(cover,MAT.cover,{transparent:true,order:7,depthWrite:false,
+    alpha:coverAlpha,explode:[0,230,0]});
+  var stripe=new Geo();
+  stripe.box(mMul(mTrans(77,232,0),mScale(4,16,386)),[1,1,1]);
+  addMesh(stripe,{c:[0.10,0.62,0.24],metal:0.4,rough:0.4},
+    {explode:[0,230,0],emissive:function(){return[0.01,0.05,0.015];}});
+  var coils=new Geo(),bolts=new Geo();
+  CYL.forEach(function(cyl){
+    coils.box(mMul(mTrans(0,266,cyl.z),mScale(40,18,46)),[0.9,0.9,0.95]);
+    [-62,62].forEach(function(x){
+      bolts.cyl(mTrans(x,256,cyl.z),5,5,8,6,[1,1,1],true,true);
+    });
+  });
+  addMesh(coils,MAT.dark,{explode:[0,300,0]});
+  addMesh(bolts,MAT.machined,{explode:[0,300,0]});
+  /* clutch cover (right, +Z) + alternator cover (left) */
+  var clutch=new Geo();
+  clutch.cyl(mMul(mTrans(-6,-8,206),mRotX(Math.PI/2)),96,88,26,36,[0.9,0.92,0.96],false,true);
+  clutch.cyl(mMul(mTrans(-6,-8,222),mRotX(Math.PI/2)),34,34,10,24,[0.7,0.72,0.76],true,true);
+  shellMesh(clutch,[0,0,170]);
+  var alt=new Geo();
+  alt.cyl(mMul(mTrans(0,6,-206),mRotX(Math.PI/2)),74,68,24,32,[0.84,0.86,0.9],false,true);
+  shellMesh(alt,[0,0,-170]);
+  /* main bearing bedplate */
+  var bed=new Geo();
+  for(i=0;i<5;i++){
+    var bz=-184+i*92;
+    bed.box(mMul(mTrans(0,-40,bz),mScale(170,36,28)),[0.55,0.57,0.6]);
+    bed.cyl(mMul(mTrans(0,0,bz),mRotX(Math.PI/2)),38,38,24,22,[0.62,0.64,0.68],false,false);
+  }
+  addMesh(bed,MAT.dark,{explode:[0,-85,0]});
+
+  /* ---------- supercharger: volute housing + visible impeller ----------
+     Centrifugal compressor behind the cylinders, shaft parallel to the
+     crank, driven through a planetary step-up (≈9.2×). The impeller
+     face is open toward +Z so its rotation is visible; a translucent
+     blur disc fades in with impeller speed. */
+  var scCentre=[-168,118,0];
+  var scHouse=new Geo();
+  scHouse.cyl(mMul(mTrans(scCentre[0],scCentre[1],-18),mRotX(Math.PI/2)),
+              88,88,118,40,[0.92,0.94,0.98],true,false);
+  scHouse.cyl(mMul(mTrans(scCentre[0],scCentre[1],44),mRotX(Math.PI/2)),
+              88,64,14,40,[0.85,0.87,0.91],false,false);
+  /* volute outlet scroll rising to the airbox */
+  scHouse.tube([[scCentre[0]+40,scCentre[1]+66,10],[-118,226,6],[-96,262,0]],
+               30,16,[0.9,0.92,0.96],34);
+  /* inlet bellmouth facing rear */
+  scHouse.tube([[scCentre[0]-30,scCentre[1]+18,-40],[scCentre[0]-96,scCentre[1]+34,-58],
+                [scCentre[0]-150,scCentre[1]+44,-66]],27,16,[0.8,0.82,0.86],38);
+  addMesh(scHouse,MAT.cast,{visible:function(){return S.showIntake;},
+    explode:[-190,60,0],
+    emissive:function(){
+      var h=clamp((S.chargeTempC-60)/120,0,1)*0.10;
+      return [h,h*0.55,h*0.2];
+    }});
+  var impeller=new Geo();
+  impeller.cyl(mMul(mTrans(0,0,0),mRotX(Math.PI/2)),58,58,7,36,[0.95,0.96,1],true,true);
+  for(i=0;i<12;i++){
+    var ba=i/12*2*Math.PI;
+    /* swept blade: thin box angled back from radial */
+    var bm=mMul(mRotZ(ba),mMul(mTrans(34,0,7),mMul(mRotY(0.62),mScale(46,3.2,13))));
+    impeller.box(bm,[1.05,1.06,1.1]);
+  }
+  impeller.cyl(mMul(mTrans(0,0,12),mRotX(Math.PI/2)),15,9,20,20,[1.1,1.1,1.12],true,true);
+  addMesh(impeller,MAT.machined,{
+    visible:function(){return S.showIntake;},
+    explode:[-190,60,90],
+    matrix:function(){
+      return mMul(mTrans(scCentre[0],scCentre[1],52),mRotZ(-impellerAngle));
+    }});
+  var blurGeo=new Geo();
+  blurGeo.cyl(mMul(mTrans(0,0,0),mRotX(Math.PI/2)),57,57,3,36,[1,1,1],true,true);
+  addMesh(blurGeo,{c:[0.75,0.78,0.82],metal:0.6,rough:0.5},{
+    transparent:true,depthWrite:false,order:5,
+    visible:function(){return S.showIntake&&S.impellerRpm>9000;},
+    alpha:function(){return clamp((S.impellerRpm-9000)/90000,0,0.55);},
+    explode:[-190,60,90],
+    matrix:function(){return mTrans(scCentre[0],scCentre[1],58);}});
+  /* planetary step-up hint: crank gear → idler → small SC gear (+Z side) */
+  var drive=new Geo();
+  drive.gear(mTrans(0,0,0),46,40,30,16,[0.9,0.9,0.94]);
+  addMesh(drive,MAT.steel,{explode:[0,-60,150],
+    matrix:function(){return mMul(mTrans(0,0,196),mRotZ(-S.theta*DEG));}});
+  var idler=new Geo();
+  idler.gear(mTrans(0,0,0),34,29,24,14,[0.85,0.86,0.9]);
+  addMesh(idler,MAT.steel,{explode:[-60,20,150],
+    matrix:function(){return mMul(mTrans(-88,52,196),mRotZ(S.theta*1.35*DEG));}});
+  var scGear=new Geo();
+  scGear.gear(mTrans(0,0,0),17,14,16,14,[1.05,1.05,1.08]);
+  addMesh(scGear,MAT.machined,{explode:[-190,60,150],
+    matrix:function(){
+      return mMul(mTrans(scCentre[0],scCentre[1],196),mRotZ(-impellerAngle));
+    }});
+
+  /* ---------- airbox + throttle bodies + intake runners ---------- */
+  var intakeVisible=function(){return S.showIntake;};
+  var airbox=new Geo();
+  airbox.box(mMul(mTrans(-92,272,0),mScale(128,64,360)),[1,1,1]);
+  airbox.box(mMul(mTrans(-92,308,0),mScale(134,9,368)),[1.5,1.5,1.6]);
+  CYL.forEach(function(cyl){
+    airbox.tube([[-70,248,cyl.z],[-88,214,cyl.z],[-72,178,cyl.z],[-44,162,cyl.z]],
+                21,14,[0.95,0.95,1.0],18);
+  });
+  addMesh(airbox,MAT.carbon,{visible:intakeVisible,explode:[-60,210,0]});
+  var plateGeo=new Geo();
+  plateGeo.quad(mIdent(),[-152,313,-172],[-32,313,-172],[-32,313,172],[-152,313,172],
+                [0,1,0],[0,1,0],[0,1,0],[0,1,0],WHITE);
+  var puv=plateGeo.uv;
+  [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]].forEach(function(q,j){
+    puv[j*2]=q[0];puv[j*2+1]=q[1];
+  });
+  addMesh(plateGeo,{c:[1,1,1],metal:0.3,rough:0.4},
+          {texture:"plenum",visible:intakeVisible,explode:[-60,210,0]});
+  var throttles=new Geo(),rails=new Geo();
+  CYL.forEach(function(cyl){
+    throttles.cyl(mMul(mTrans(-80,196,cyl.z),mRotZ(0.5)),24,24,34,20,[1,1,1],false,false);
+    rails.cyl(mMul(mTrans(-58,188,cyl.z),mRotZ(0.5)),6,6,30,10,[1,1,1],true,true);
+  });
+  rails.tube([[-52,202,-150],[-50,206,0],[-52,202,150]],6,10,[1,1,1]);
+  addMesh(throttles,MAT.machined,{visible:intakeVisible,explode:[-90,150,0]});
+  addMesh(rails,MAT.brass,{visible:intakeVisible,explode:[-90,185,0]});
+
+  /* ---------- 4-into-1 exhaust + muffler ---------- */
+  var exh=new Geo();
+  CYL.forEach(function(cyl){
+    exh.tube([[86,138,cyl.z],[148,104,cyl.z],[168,26,cyl.z*0.72],
+              [148,-66,cyl.z*0.36],[98,-106,26]],17,14,[1,1,1],16);
+  });
+  exh.tube([[98,-106,26],[16,-116,84],[-110,-112,116],[-210,-108,126]],
+           27,16,[0.92,0.9,0.88],30);
+  /* muffler can */
+  exh.cyl(mMul(mTrans(-262,-106,128),mRotZ(Math.PI/2)),44,38,118,26,[0.96,0.96,0.98],true,false);
+  exh.cyl(mMul(mTrans(-326,-106,128),mRotZ(Math.PI/2)),30,30,10,22,[0.35,0.36,0.4],true,true);
+  addMesh(exh,MAT.titanium,{
+    visible:function(){return S.showExhaust;},
+    explode:[150,-30,0],
+    emissive:function(){
+      var heat=clamp((S.exhTemp-320)/650,0,1),pulse=0;
+      for(var k=0;k<P.cylCount;k++){
+        var beta=cylState[k].beta||0;
+        if(beta>180&&beta<330)
+          pulse=Math.max(pulse,0.35*(1-(beta-180)/150)*clamp(S.dpMax/P.dpRef,0,1));
+      }
+      var h=clamp(heat+pulse,0,1.15);
+      return [h*h*1.5,h*h*h*0.55,h*h*h*h*0.16];
+    }});
+
+  /* ---------- crankshaft (flat-plane) + clutch basket ---------- */
+  var crank=new Geo();
+  for(i=0;i<5;i++)
+    crank.cyl(mMul(mTrans(0,0,-184+i*92),mRotX(Math.PI/2)),27,27,36,22,[0.95,0.95,1],false,false);
+  CYL.forEach(function(cyl){
+    var pd=dirXY(pinPhase[cyl.station]);
+    crank.cyl(mMul(mTrans(pd[0]*P.r,pd[1]*P.r,cyl.z),mRotX(Math.PI/2)),
+              21,21,40,20,[1.05,1.05,1.08],false,false);
+    [-27,27].forEach(function(dz){
+      var centrePhi=Math.atan2(-pd[1],-pd[0]);
+      var prof=[[0,0]];
+      for(var k2=0;k2<=12;k2++){
+        var ang=centrePhi+(-1.85+3.7*k2/12);
+        prof.push([Math.cos(ang)*66,Math.sin(ang)*66]);
+      }
+      crank.prism(mTrans(0,0,cyl.z+dz),prof,-7.5,7.5,[0.88,0.9,0.94]);
+    });
+  });
+  crank.cyl(mMul(mTrans(0,0,-216),mRotX(Math.PI/2)),20,20,52,18,[1,1,1],false,false);
+  var basket=new Geo();
+  basket.cyl(mMul(mTrans(0,0,0),mRotX(Math.PI/2)),82,82,34,36,[0.8,0.82,0.86],false,true);
+  basket.gear(mTrans(0,0,-24),92,85,54,14,[0.9,0.9,0.94]);
+  for(i=0;i<6;i++){
+    var ba2=i/6*2*Math.PI;
+    basket.cyl(mMul(mTrans(Math.cos(ba2)*46,Math.sin(ba2)*46,20),mRotX(Math.PI/2)),
+               8,8,10,6,[1.1,1.1,1.1],true,true);
+  }
+  crank.append(basket,mTrans(0,0,196));
+  addMesh(crank,MAT.steel,{
+    matrix:function(){return mRotZ(-S.theta*DEG);},
+    explode:[0,-130,0]});
+
+  /* ---------- pistons & rods (76 mm bore) ---------- */
+  var pistonGeo=new Geo();
+  pistonGeo.lathe(mIdent(),
+    [[0.01,-26],[31,-26],[36.8,-21],[37.4,-4],[37.6,12],[37.6,21],[35,24.5],[0.01,24.5]],
+    28,[1,1,1]);
+  [13,16.5,20].forEach(function(y){
+    pistonGeo.cyl(mTrans(0,y,0),37.9,37.9,2.0,28,[0.32,0.33,0.36],false,false);
+  });
+  pistonGeo.cyl(mRotX(Math.PI/2),10,10,46,14,[0.8,0.82,0.86],true,true);
+  var rodGeo=new Geo();
+  rodGeo.cyl(mRotX(Math.PI/2),28,28,22,24,[1,1,1],false,false);
+  rodGeo.box(mMul(mTrans(0,-19,0),mScale(46,18,23)),[0.92,0.92,0.96]);
+  rodGeo.prism(mIdent(),[[-13.5,3],[13.5,3],[8.5,P.rod-6],[-8.5,P.rod-6]],-8.5,8.5,[1.02,1.02,1.05]);
+  rodGeo.cyl(mMul(mTrans(0,P.rod,0),mRotX(Math.PI/2)),15,15,19,18,[1,1,1],false,false);
+  CYL.forEach(function(cyl){
+    var idx=cyl.num-1;
+    addMesh(pistonGeo,MAT.piston,{explode:[0,150,0],cylTag:cyl.num,matrix:function(){
+      return mTrans(0,cylState[idx].pistonPin[1],cyl.z);
+    },emissive:function(){
+      return S.selected===cyl.num?[0.16,0.085,0.018]:[0,0,0];
+    }});
+    addMesh(rodGeo,MAT.rodSteel,{explode:[0,150,0],cylTag:cyl.num,matrix:function(){
+      var st2=cylState[idx];
+      var d=[st2.pistonPin[0]-st2.crankPin[0],
+             st2.pistonPin[1]-st2.crankPin[1],
+             st2.pistonPin[2]-st2.crankPin[2]];
+      var l=Math.hypot(d[0],d[1],d[2])||1;
+      return mBasisY([d[0]/l,d[1]/l,d[2]/l],st2.crankPin);
+    },emissive:function(){
+      return S.selected===cyl.num?[0.10,0.055,0.012]:[0,0,0];
+    }});
+  });
+  /* liners + selected overlay */
+  var liners=new Geo();
+  CYL.forEach(function(cyl){
+    liners.cyl(mTrans(0,104,cyl.z),39.5,39.5,104,24,[1,1,1],false,false);
+  });
+  addMesh(liners,MAT.machined,{transparent:true,depthWrite:false,order:5,
+    explode:[0,70,0],
+    alpha:function(){return S.viewMode==="xray"?0.16:0.26;},
+    visible:function(){return S.cutaway;},
+    emissive:function(){return [0.02,0.025,0.03];}});
+  var selLinerGeo=new Geo();
+  selLinerGeo.cyl(mIdent(),40.5,40.5,108,24,[1,1,1],false,false);
+  addMesh(selLinerGeo,MAT.machined,{transparent:true,depthWrite:false,order:5,
+    alpha:function(){return 0.42;},
+    visible:function(){return S.cutaway;},
+    emissive:function(){return [0.30,0.16,0.03];},
+    matrix:function(){return mTrans(0,104,CYL[S.selected-1].z);},
+    explode:[0,70,0]});
+
+  /* ---------- valves & twin camshafts ---------- */
+  function valveGeo(rHead){
+    var g=new Geo();
+    g.lathe(mIdent(),[[0.01,-2],[rHead,-2],[rHead*0.92,2.5],[3.4,7],[2.7,11]],16,[1,1,1]);
+    g.cyl(mTrans(0,38,0),2.7,2.7,58,8,[1.05,1.05,1.08],false,false);
+    [22,32,42].forEach(function(y){
+      g.cyl(mTrans(0,y,0),11,11,2.6,16,[0.55,0.57,0.62],false,false);
+    });
+    g.cyl(mTrans(0,62,0),10.5,10.5,4,16,[0.9,0.9,0.94],true,true);
+    g.cyl(mTrans(0,72,0),13.5,13.5,14,18,[0.78,0.8,0.84],true,true);
+    return g;
+  }
+  function valvePairGeo(rHead){
+    var single=valveGeo(rHead),pair=new Geo();
+    pair.append(single,mTrans(0,0,-19));
+    pair.append(single,mTrans(0,0,19));
+    return pair;
+  }
+  var vGeoI=valvePairGeo(13.5),vGeoE=valvePairGeo(11.5);
+  CYL.forEach(function(cyl){
+    var idx=cyl.num-1;
+    addMesh(vGeoI,MAT.machined,{explode:[0,190,0],cylTag:cyl.num,matrix:function(){
+      return mTrans(VALVE_TIMING.intake.perp,150-cylState[idx].liftI,cyl.z);
+    }});
+    addMesh(vGeoE,MAT.steel,{explode:[0,190,0],cylTag:cyl.num,matrix:function(){
+      return mTrans(VALVE_TIMING.exhaust.perp,150-cylState[idx].liftE,cyl.z);
+    }});
+  });
+  [VALVE_TIMING.intake,VALVE_TIMING.exhaust].forEach(function(timing){
+    var centre=[timing.perp,232,0];
+    var g=new Geo();
+    g.cyl(mRotX(Math.PI/2),11.5,11.5,392,16,[0.9,0.9,0.94],false,false);
+    [-184,-92,0,92,184].forEach(function(jz){
+      g.cyl(mMul(mTrans(0,0,jz),mRotX(Math.PI/2)),15,15,20,18,[1,1,1],false,false);
+    });
+    CYL.forEach(function(cyl){
+      /* same derivation as the V12: nose points at the bucket (−Y)
+         when theta = fire + centreBeta; mesh rotates −theta/2 */
+      var lambda=180-(cyl.fire+valveCentreBeta(timing))/2;
+      var ld=dirXY(lambda);
+      [-19,19].forEach(function(dz){
+        g.cyl(mMul(mTrans(ld[0]*4.5,ld[1]*4.5,cyl.z+dz),mRotX(Math.PI/2)),
+              17,17,12,20,[1.08,1.08,1.1],true,true);
+      });
+    });
+    g.gear(mTrans(0,0,-208),36,31,30,13,[0.85,0.86,0.9]);
+    addMesh(g,MAT.steel,{
+      explode:[0,290,0],
+      matrix:function(){
+        return mMul(mTrans(centre[0],centre[1],0),mRotZ(-S.theta/2*DEG));
+      }});
+  });
+
+  /* ---------- combustion flame + spark (shared model) ---------- */
+  var kernelGeo=new Geo();
+  kernelGeo.sphere(mIdent(),32,16,[1,1,1]);
+  var sparkGeo=new Geo();
+  sparkGeo.sphere(mIdent(),7.5,10,[1,1,1]);
+  CYL.forEach(function(cyl){
+    var idx=cyl.num-1;
+    function burned(){
+      var beta=cylState[idx].beta;
+      if(S.dpMax<400||beta>90)return 0;
+      if(S.misfireOn&&cyl.num===S.misfireCyl)return 0;
+      return wiebe(beta,S.spark,S.burnDur);
+    }
+    addMesh(kernelGeo,{c:[1,0.55,0.16],metal:0,rough:1},{
+      transparent:true,additive:true,depthWrite:false,order:9,
+      alpha:function(){return clamp(burned(),0,1)*0.62;},
+      emissive:function(){
+        var w=burned(),pr=clamp(cylState[idx].pressure/P.pressRef,0,1);
+        return [w*(1.2+1.6*pr),w*(0.5+0.7*pr),w*0.18];
+      },
+      matrix:function(){
+        var sc=0.22+burned()*0.95;
+        return mMul(mTrans(0,P.flameDist,cyl.z),mScale(sc,sc*0.62,sc));
+      },
+      visible:function(){return burned()>0.02&&S.cutaway&&S.viewMode!=="exploded";}
+    });
+    addMesh(sparkGeo,{c:[0.75,0.85,1],metal:0,rough:1},{
+      transparent:true,additive:true,depthWrite:false,order:9,
+      alpha:function(){
+        var beta=cylState[idx].beta,sparkBeta=720-S.spark;
+        var d=Math.min(Math.abs(beta-sparkBeta),720-Math.abs(beta-sparkBeta));
+        return (S.mode==="running"&&!S.fuelCut&&d<7)?0.95*(1-d/7):0;
+      },
+      emissive:function(){return [1.6,1.9,2.4];},
+      matrix:function(){return mTrans(0,P.flameDist+8,cyl.z);},
+      visible:function(){
+        var beta=cylState[idx].beta,sparkBeta=720-S.spark;
+        var d=Math.min(Math.abs(beta-sparkBeta),720-Math.abs(beta-sparkBeta));
+        return S.mode==="running"&&S.cutaway&&S.viewMode!=="exploded"&&d<7;
+      }
+    });
+  });
+  addExhaustPulses();
+}
+
+/* Exhaust pulse pool, shared by both engines (path differs). */
+function addExhaustPulses(){
   var pulseGeo=new Geo();
   pulseGeo.sphere(mIdent(),17,12,[1,1,1]);
   function pulsePath(pulse){
     var cyl=CYL[pulse.cyl-1],bank=pulse.bank,z=cyl.z;
+    if(P.layout==="inline"){
+      return [[86,128,z],[150,96,z],[168,20,z*0.7],[150,-70,z*0.35],
+              [96,-108,30],[10,-118,86],[-120,-112,118],[-300,-104,128]];
+    }
     var port=bankPoint(cyl,248,80);
     return [[port[0],port[1],z],[bank*300,98,z+16],[bank*288,8,z*0.62+34],
             [bank*244,-34,86+cyl.station*26],[bank*232,-46,300],
@@ -1742,7 +2222,7 @@ function buildEngine(){
           var pulse=exhaustPulses[slot];
           if(!pulse)return mTrans(0,-9999,0);
           var pos=pulsePoint(pulse);
-          var sc=0.55+pulse.p*1.5;
+          var sc=(P.layout==="inline"?0.42:0.55)+pulse.p*1.5;
           return mMul(mTrans(pos[0],pos[1],pos[2]),mScale(sc,sc,sc));
         },
         visible:function(){
@@ -1751,15 +2231,16 @@ function buildEngine(){
       });
     })(pp2);
   }
-  /* limiter / overrun tailpipe flash, only while popTimer is live */
-  [-1,1].forEach(function(bank){
+  (P.layout==="inline"?[0]:[-1,1]).forEach(function(bank){
     addMesh(pulseGeo,{c:[1,0.6,0.2],metal:0,rough:1},{
       transparent:true,additive:true,depthWrite:false,order:9,
       alpha:function(){return S.popTimer>0?clamp(S.popTimer/0.3,0,1)*0.75*S.popLevel:0;},
       emissive:function(){var f=S.popTimer>0?S.popLevel:0;return [f*2.2,f*1.0,f*0.3];},
       matrix:function(){
         var sc=1.1+(0.3-S.popTimer)*2.2;
-        return mMul(mTrans(bank*36,-64,652),mScale(sc,sc,sc*1.5));
+        return P.layout==="inline"
+          ? mMul(mTrans(-338,-106,128),mScale(sc*1.5,sc,sc))
+          : mMul(mTrans(bank*36,-64,652),mScale(sc,sc,sc*1.5));
       },
       visible:function(){return S.showExhaust&&S.popTimer>0;}
     });
@@ -1832,9 +2313,9 @@ function buildTextures(){
     g.strokeRect(14,14,w-28,h-28);
     g.fillStyle="#d8dde2";g.textAlign="center";
     g.font="600 64px 'Segoe UI',Roboto,Arial,sans-serif";
-    g.fillText("V 1 2",w/2,h/2+6);
+    g.fillText(P.supercharged?"H 2 R":"V 1 2",w/2,h/2+6);
     g.fillStyle="#9aa4ae";g.font="500 27px 'Segoe UI',Roboto,Arial,sans-serif";
-    g.fillText("6.5 · 60° · 8 500 rpm",w/2,h/2+52);
+    g.fillText(P.supercharged?"998 · SUPERCHARGED · 14 000 rpm":"6.5 · 60° · 8 500 rpm",w/2,h/2+52);
   },512,256);
 }
 
@@ -1910,6 +2391,13 @@ function initGL(){
    "uMetal","uRough","uAlpha","uTex","uSampler"].forEach(function(n){
     loc[n]=gl.getUniformLocation(prog,n);});
   buildTextures();
+  uploadMeshes();
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  return true;
+}
+function uploadMeshes(){
+  if(!gl)return;
   meshes.forEach(function(mesh){
     var g=mesh.geo;
     mesh.count=g.pos.length/3;
@@ -1932,9 +2420,12 @@ function initGL(){
     mesh.bUv=buf(g.uv);mesh.bCol=buf(g.col);
     mesh.geo=null; /* free CPU copy */
   });
-  gl.enable(gl.DEPTH_TEST);
-  gl.depthFunc(gl.LEQUAL);
-  return true;
+}
+function disposeMeshes(){
+  if(gl)meshes.forEach(function(m){
+    [m.bPos,m.bNorm,m.bUv,m.bCol].forEach(function(b){if(b)gl.deleteBuffer(b);});
+  });
+  meshes.length=0;
 }
 var qualityScale=1,qualityLabel="high",lastDrawCalls=0;
 function resize(){
@@ -1965,7 +2456,7 @@ function renderGL(){
   gl.uniformMatrix4fv(loc.uView,false,view);
   gl.uniformMatrix4fv(loc.uProj,false,proj);
   gl.uniform3fv(loc.uCam,eye);
-  var fc=CYL[S.flashCyl-1],fp=bankPoint(fc,230,0);
+  var fc=CYL[S.flashCyl-1],fp=bankPoint(fc,P.deckDist+5,0);
   gl.uniform3fv(loc.uFlashPos,fp);
   var fl=S.flash*(S.cutaway?0.9:0.25);
   gl.uniform3fv(loc.uFlashCol,[fl*1.6,fl*0.72,fl*0.2]);
@@ -2068,6 +2559,37 @@ function render2D(){
   g.strokeStyle="rgba(160,175,190,0.14)";g.lineWidth=1;
   for(var gx=-360;gx<=360;gx+=60){g.beginPath();g.moveTo(X(gx),Y(-220));g.lineTo(X(gx),Y(420));g.stroke();}
   for(var gy=-180;gy<=420;gy+=60){g.beginPath();g.moveTo(X(-360),Y(gy));g.lineTo(X(360),Y(gy));g.stroke();}
+  if(P.layout==="inline"){
+    g.strokeStyle="#7d8794";g.lineWidth=1.6;
+    g.strokeRect(X(-120),Y(250),240*sc,390*sc);
+    g.fillStyle="#9aa4ae";g.font="12px 'Segoe UI',Arial";g.textAlign="center";
+    g.fillText("WebGL unavailable — 2D cutaway (inline-four, side view)",cx,26);
+    /* supercharger hint */
+    g.strokeStyle="#7fd08c";g.beginPath();g.arc(X(-168),Y(118),62*sc,0,7);g.stroke();
+    g.fillStyle="#8fe0a8";g.fillText("SC",X(-168),Y(118));
+    CYL.forEach(function(c){
+      var st=cylState[c.num-1],ox=c.z*0.55;
+      g.strokeStyle=c.num===S.selected?"#e8b64c":"#5d6773";
+      g.lineWidth=c.num===S.selected?2.4:1.4;
+      g.strokeRect(X(ox-38),Y(152),76*sc,110*sc);
+      if(st.beta<40&&S.dpMax>400){
+        var rg2=g.createRadialGradient(X(ox),Y(146),2,X(ox),Y(146),36*sc+8);
+        rg2.addColorStop(0,"rgba(255,190,90,0.95)");
+        rg2.addColorStop(1,"rgba(255,110,30,0)");
+        g.fillStyle=rg2;g.beginPath();g.arc(X(ox),Y(146),36*sc+8,0,7);g.fill();
+      }
+      g.fillStyle="#aeb6bf";
+      g.fillRect(X(ox-37),Y(st.pistonPin[1]+24),74*sc,46*sc);
+      g.strokeStyle="#c9d1d9";g.lineWidth=Math.max(3,14*sc);g.lineCap="round";
+      g.beginPath();g.moveTo(X(st.crankPin[0]+ox*0.2),Y(st.crankPin[1]));
+      g.lineTo(X(ox),Y(st.pistonPin[1]));g.stroke();
+      g.fillStyle="#d7dce1";g.font="600 13px 'Segoe UI',Arial";
+      g.fillText("Cyl "+c.num,X(ox),Y(176));
+    });
+    g.strokeStyle="#5d6773";g.lineWidth=1.4;
+    g.beginPath();g.arc(cx,cy,P.r*sc,0,7);g.stroke();
+    return;
+  }
   /* block outline */
   g.strokeStyle="#7d8794";g.lineWidth=1.6;
   g.beginPath();
@@ -2199,10 +2721,16 @@ function initAudio(){
   var exhNoise=noise("bandpass",520,0.8,pulseGain); /* exhaust pulses */
   var intNoise=noise("highpass",2400,0.6,filter);   /* intake stays smooth */
   var starter=osc("square",92,0,filter);
+  /* supercharger whine: impeller shaft fundamental + harmonic */
+  var whine=osc("sine",1200,0,filter);
+  var whine2=osc("sine",2400,0,filter);
+  /* blow-off: bandpassed noise burst, chirped in updateAudio */
+  var bov=noise("bandpass",3200,6,filter);
   AU={master:master,filter:filter,pan:pan,wet:wet,resonance:resonance,
       pulseLfo:pulseLfo,pulseDepth:pulseDepth,pulseGain:pulseGain,
       o1:o1,o2:o2,o3:o3,o4:o4,
-      exhNoise:exhNoise,intNoise:intNoise,starter:starter};
+      exhNoise:exhNoise,intNoise:intNoise,starter:starter,
+      whine:whine,whine2:whine2,bov:bov};
 }
 var LISTEN={
   /* eqMul: lowpass scaling · exh/int mix · wet reverb · stereo width */
@@ -2215,12 +2743,12 @@ function updateAudio(){
   if(!AC||!AU)return;
   var t=AC.currentTime;
   var running=S.mode==="running"||S.mode==="cranking";
-  var f=Math.max(S.rpm,40)/10;               /* firing frequency Hz */
+  var f=Math.max(S.rpm,40)/60*P.pulsesPerRev; /* firing frequency Hz */
   AU.o1.o.frequency.setTargetAtTime(f,t,0.02);
   AU.o2.o.frequency.setTargetAtTime(f*2,t,0.02);
   AU.o3.o.frequency.setTargetAtTime(f/2,t,0.02);
   AU.o4.o.frequency.setTargetAtTime(f*3.01,t,0.02);
-  var load=clamp(S.dpMax/9000,0,1);
+  var load=clamp(S.dpMax/P.dpRef,0,1);
   var slowFade=S.speed<1?0.12:1;
   var L=LISTEN[S.listen]||LISTEN.bay;
   /* misfire dropout: while the dead cylinder should be on its power
@@ -2246,22 +2774,35 @@ function updateAudio(){
   /* pulse modulation locked to firing frequency; depth eases off at
      high rpm where individual pulses merge, and under fuel cut */
   AU.pulseLfo.frequency.setTargetAtTime(f,t,0.02);
-  var depth=running?clamp(0.30-0.16*clamp(S.rpm/8500,0,1),0.10,0.30):0;
+  var depth=running?clamp(0.30-0.16*clamp(S.rpm/P.limiterRpm,0,1),0.10,0.30):0;
   if(S.fuelCut)depth*=0.4;
   AU.pulseDepth.gain.setTargetAtTime(depth*(0.5+0.5*S.exhLevel),t,0.05);
   AU.pulseGain.gain.setTargetAtTime(1-depth*0.55,t,0.05);
   AU.resonance.frequency.setTargetAtTime(clamp(f*2.4,180,1500),t,0.05);
   AU.resonance.gain.setTargetAtTime(3+5*load*S.exhLevel,t,0.05);
   /* roll off the highest oscillator at speed to reduce electronic edge */
-  AU.o4.g.gain.setTargetAtTime(0.10*(1-0.55*clamp(S.rpm/8500,0,1)),t,0.08);
-  AU.o2.g.gain.setTargetAtTime(0.22*(1-0.30*clamp(S.rpm/8500,0,1)),t,0.08);
+  AU.o4.g.gain.setTargetAtTime(0.10*(1-0.55*clamp(S.rpm/P.limiterRpm,0,1)),t,0.08);
+  AU.o2.g.gain.setTargetAtTime(0.22*(1-0.30*clamp(S.rpm/P.limiterRpm,0,1)),t,0.08);
   AU.filter.frequency.setTargetAtTime(
     clamp((480+S.throttle*3400+S.rpm*0.42)*L.eqMul,220,11000),t,0.05);
   AU.exhNoise.f.frequency.setTargetAtTime(380+S.rpm*0.16+S.throttle*900,t,0.05);
   AU.exhNoise.g.gain.setTargetAtTime(
     running?(0.10+0.5*load)*S.exhLevel*1.25*L.exh*misDip:0,t,0.05);
   AU.intNoise.g.gain.setTargetAtTime(
-    running?0.16*S.throttle*clamp(S.rpm/6000,0,1)*S.intLevel*1.8*L.int:0,t,0.05);
+    running?0.16*S.throttle*clamp(S.rpm/(P.limiterRpm*0.7),0,1)*S.intLevel*1.8*L.int:0,t,0.05);
+  /* supercharger whine pitched by impeller speed, level by boost */
+  if(AU.whine){
+    var wf=clamp(S.impellerRpm/60,300,4200);
+    AU.whine.o.frequency.setTargetAtTime(wf,t,0.03);
+    AU.whine2.o.frequency.setTargetAtTime(wf*2.02,t,0.03);
+    var wg=(running&&S.sound&&P.supercharged)
+      ?(0.008+0.05*clamp(S.boostBar/1.4,0,1))*(0.4+0.6*S.throttle)*S.volume*L.int:0;
+    AU.whine.g.gain.setTargetAtTime(wg,t,0.05);
+    AU.whine2.g.gain.setTargetAtTime(wg*0.45,t,0.05);
+    var bovG=(S.bovTimer>0&&S.sound)?0.22*clamp(S.bovTimer/0.45,0,1)*S.volume:0;
+    AU.bov.g.gain.setTargetAtTime(bovG,t,0.02);
+    AU.bov.f.frequency.setTargetAtTime(1800+2600*clamp(S.bovTimer/0.45,0,1),t,0.02);
+  }
   AU.starter.g.gain.setTargetAtTime(S.mode==="cranking"&&S.sound?0.16*S.volume:0,t,0.03);
   AU.starter.o.frequency.setTargetAtTime(70+S.rpm*0.16,t,0.03);
 }
@@ -2301,20 +2842,24 @@ $("thrSlider").addEventListener("input",function(e){
   S.sliderThrottle=e.target.value/100;
 });
 
-/* gear selector */
+/* gear selector (rebuilt per engine: 7-speed ISR / 6-speed bike box) */
 var gearSeg=$("gearSeg");
-GEARS.forEach(function(g,i){
-  var b=document.createElement("button");
-  b.textContent=g.name;b.dataset.gear=i;
-  if(i===0)b.classList.add("on");
-  b.setAttribute("aria-label",i===0?"Neutral":"Gear "+g.name);
-  b.addEventListener("click",function(){
-    S.gear=i;
-    gearSeg.querySelectorAll("button").forEach(function(x){x.classList.remove("on");});
-    b.classList.add("on");
+function buildGearUI(){
+  gearSeg.innerHTML="";
+  GEARS.forEach(function(g,i){
+    var b=document.createElement("button");
+    b.textContent=g.name;b.dataset.gear=i;
+    if(i===S.gear)b.classList.add("on");
+    b.setAttribute("aria-label",i===0?"Neutral":"Gear "+g.name);
+    b.addEventListener("click",function(){
+      S.gear=i;
+      gearSeg.querySelectorAll("button").forEach(function(x){x.classList.remove("on");});
+      b.classList.add("on");
+    });
+    gearSeg.appendChild(b);
   });
-  gearSeg.appendChild(b);
-});
+}
+buildGearUI();
 /* simulation speed */
 $("speedSeg").querySelectorAll("button").forEach(function(b){
   b.addEventListener("click",function(){
@@ -2352,10 +2897,10 @@ function setViewMode(mode){
   S.viewMode=mode;
   S.cutaway=mode!=="solid";
   S.explodeTarget=mode==="exploded"?1:0;
-  cam.target[1]=mode==="exploded"?125:52;
+  cam.target[1]=mode==="exploded"?P.camTargetY+73:P.camTargetY;
   if(mode==="exploded"){
     var aspect=canvas.clientWidth/Math.max(canvas.clientHeight,1);
-    var want=aspect<1?2400:1950;
+    var want=(aspect<1?2400:1950)*P.camDist/1560;
     if(cam.dist<want)camGoal={yaw:cam.yaw,pitch:cam.pitch,dist:want};
   }
   $("viewSeg").querySelectorAll("button").forEach(function(b){
@@ -2383,7 +2928,7 @@ var camGoal=null;
 $("viewBtn").addEventListener("click",function(){
   viewIdx=(viewIdx+1)%VIEWS.length;
   var v=VIEWS[viewIdx];
-  camGoal={yaw:v.yaw,pitch:v.pitch,dist:v.dist};
+  camGoal={yaw:v.yaw,pitch:v.pitch,dist:v.dist*P.camDist/1560};
   this.textContent="View: "+v.name;
 });
 $("soundBtn").addEventListener("click",function(){
@@ -2401,7 +2946,7 @@ $("intVolSlider").addEventListener("input",function(e){S.intLevel=e.target.value
 $("csvBtn").addEventListener("click",function(){
   refreshSweeps(true);
   var sel=CYL[S.selected-1];
-  var lines=["# V12 Engine Lab cycle export · rpm "+Math.round(S.rpm)+
+  var lines=["# Engine Lab ("+P.name+") cycle export · rpm "+Math.round(S.rpm)+
              " · gear "+GEARS[S.gear].name+" · faults: "+(faultSummary()||"none"),
              "crank_angle_deg,cycle_angle_deg,cylinder,pressure_bar,indicated_torque_nm"];
   for(var i=0;i<sweep.n;i++){
@@ -2414,30 +2959,35 @@ $("csvBtn").addEventListener("click",function(){
   var url=URL.createObjectURL(blob);
   var a=document.createElement("a");
   a.href=url;
-  a.download="v12-cycle-cyl"+S.selected+".csv";
+  a.download=P.id+"-cycle-cyl"+S.selected+".csv";
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(function(){URL.revokeObjectURL(url);},2000);
 });
 
-/* cylinder selector */
+/* cylinder selector (rebuilt per engine) */
 var cylGrid=$("cylGrid"),cylBtns=[];
-for(var cn=1;cn<=12;cn++){
-  (function(n){
-    var b=document.createElement("button");
-    b.textContent=n;b.className="mono";
-    if(n===S.selected)b.classList.add("sel");
-    b.setAttribute("aria-label","Inspect cylinder "+n);
-    b.addEventListener("click",function(){
-      S.selected=n;
-      cylBtns.forEach(function(x){x.classList.remove("sel");});
-      b.classList.add("sel");
-      refreshSweeps();drawChart();updateTelemetry();
-    });
-    cylGrid.appendChild(b);cylBtns.push(b);
-  })(cn);
+function buildCylUI(){
+  cylGrid.innerHTML="";cylBtns=[];
+  cylGrid.classList.toggle("four",P.cylCount===4);
+  for(var cn=1;cn<=P.cylCount;cn++){
+    (function(n){
+      var b=document.createElement("button");
+      b.textContent=n;b.className="mono";
+      if(n===S.selected)b.classList.add("sel");
+      b.setAttribute("aria-label","Inspect cylinder "+n);
+      b.addEventListener("click",function(){
+        S.selected=n;
+        cylBtns.forEach(function(x){x.classList.remove("sel");});
+        b.classList.add("sel");
+        refreshSweeps();drawChart();updateTelemetry();
+      });
+      cylGrid.appendChild(b);cylBtns.push(b);
+    })(cn);
+  }
 }
+buildCylUI();
 
 /* ---------- scenarios, Fault Lab, listening, inspector, snapshot ---------- */
 function syncGearUI(){
@@ -2474,12 +3024,16 @@ $("listenSeg").querySelectorAll("button").forEach(function(b){
 });
 /* Fault Lab controls */
 var misfireSel=$("misfireCyl");
-for(var mc=1;mc<=12;mc++){
-  var opt=document.createElement("option");
-  opt.value=mc;opt.textContent="Cyl "+mc;
-  if(mc===S.misfireCyl)opt.selected=true;
-  misfireSel.appendChild(opt);
+function buildMisfireUI(){
+  misfireSel.innerHTML="";
+  for(var mc=1;mc<=P.cylCount;mc++){
+    var opt=document.createElement("option");
+    opt.value=mc;opt.textContent="Cyl "+mc;
+    if(mc===S.misfireCyl)opt.selected=true;
+    misfireSel.appendChild(opt);
+  }
 }
+buildMisfireUI();
 function syncFaultUI(){
   $("misfireBtn").textContent=S.misfireOn?"On":"Off";
   $("misfireBtn").classList.toggle("on",S.misfireOn);
@@ -2540,6 +3094,22 @@ $("startBtn").addEventListener("click",function(){cancelScenario();});
 var inspectId=null;
 function inspectAnchors(){
   var sel=CYL[S.selected-1],st=cylState[S.selected-1];
+  if(P.layout==="inline"){
+    return [
+      {id:"piston",name:"Piston · Cyl "+sel.num,fn:"Forged piston, 76.0 mm bore, 55.0 mm stroke. Mean piston speed reaches 25.7 m/s at 14,000 rpm.",
+       pos:[0,st.pistonPin[1],sel.z]},
+      {id:"supercharger",name:"Centrifugal supercharger",fn:"Crank-driven through a planetary step-up (≈9.2×). Pressure ratio rises with impeller speed² to ≈2.4× atmospheric absolute; drive power is drawn from the crank in the model.",
+       pos:[-168,118,40]},
+      {id:"cam",name:"Camshafts (DOHC)",fn:"Twin overhead camshafts at half crank speed; lobe phase sets valve lift for 16 valves.",
+       pos:[24,232,sel.z]},
+      {id:"intake",name:"Airbox & throttle bodies",fn:"Supercharger feeds the pressurized airbox; four throttle bodies meter charge into the cylinders.",
+       pos:[-92,285,0]},
+      {id:"exhaust",name:"4-into-1 exhaust",fn:"Four primary tubes merge into one collector and muffler; glow follows modeled exhaust temperature.",
+       pos:[160,40,sel.z*0.7]},
+      {id:"flywheel",name:"Clutch & gearbox",fn:"Wet multi-plate clutch and 6-speed gearbox; vehicle model is 216 kg wet bike plus rider.",
+       pos:[-6,-8,215]}
+    ];
+  }
   var axis=bankAxis(sel.bank);
   var perp=[axis[1],-axis[0]];if(perp[0]*sel.bank<0)perp=[-perp[0],-perp[1]];
   return [
@@ -2582,10 +3152,15 @@ function inspectLiveText(id){
     Math.round(Math.max(0,S.tIndMean-S.tFricMean))+" Nm · ripple "+Math.round(sweep.tMin)+"…"+Math.round(sweep.tMax)+" Nm";
   if(id==="cam")return "cam angle "+Math.round((S.theta/2)%360)+"° (crank/2)<br>intake lift "+
     st.liftI.toFixed(1)+" mm · exhaust lift "+st.liftE.toFixed(1)+" mm";
+  if(id==="supercharger")return "impeller "+Math.round(S.impellerRpm).toLocaleString("en-US")+" rpm<br>boost "+
+    S.boostBar.toFixed(2)+" bar gauge · plenum "+Math.round(plenumPressure(S.rpm))+" kPa abs<br>charge "+
+    Math.round(S.chargeTempC)+" °C · drive "+S.scPowerKw.toFixed(1)+" kW";
   if(id==="intake")return "manifold "+Math.round(S.pInt)+" kPa · throttle "+
-    Math.round(S.throttle*100)+"%"+(S.intakeLeak>0?"<br>leak "+Math.round(S.intakeLeak*100)+"% unmetered air":"");
+    Math.round(S.throttle*100)+"%"+(P.supercharged?"<br>boost "+S.boostBar.toFixed(2)+" bar · charge "+
+    Math.round(S.chargeTempC)+" °C":"")+(S.intakeLeak>0?"<br>leak "+Math.round(S.intakeLeak*100)+
+    (P.supercharged?"% boost leak":"% unmetered air"):"");
   if(id==="exhaust")return "exhaust temp "+Math.round(S.exhTemp)+" °C<br>pulses in flight: "+
-    exhaustPulses.length+" · firing every 60°";
+    exhaustPulses.length+" · firing every "+(720/P.cylCount)+"°";
   if(id==="flywheel")return Math.round(S.rpm)+" rpm · gear "+GEARS[S.gear].name+
     "<br>road speed "+Math.round(S.roadKmh)+" km/h"+
     (S.clutchActive?"<br>clutch "+Math.round(S.clutchEngage*100)+"% engaged":"");
@@ -2642,18 +3217,18 @@ $("snapshotBtn").addEventListener("click",function(){
   g.fillStyle="#e8edf1";g.font="600 30px 'Segoe UI',Arial";g.textAlign="left";
   var brakeT=Math.max(0,S.tIndMean-S.tFricMean);
   var cv=brakeT*S.rpm*2*Math.PI/60/1000/0.7355;
-  g.fillText("V12 Engine Lab · "+Math.round(S.rpm)+" rpm · "+Math.round(brakeT)+
+  g.fillText("Engine Lab · "+P.name+" · "+Math.round(S.rpm)+" rpm · "+Math.round(brakeT)+
     " Nm · "+Math.round(cv)+" CV · gear "+GEARS[S.gear].name,28,out.height-56);
   g.fillStyle="#8b95a1";g.font="500 23px 'Segoe UI',Arial";
   g.fillText("view "+S.viewMode+" · listening "+S.listen+" · "+
     (faultSummary()||"no faults")+" · θ "+Math.round(S.theta)+"°",28,out.height-22);
   var a=document.createElement("a");
   a.href=out.toDataURL("image/png");
-  a.download="v12-engine-lab.png";
+  a.download="engine-lab-"+P.id+".png";
   document.body.appendChild(a);a.click();a.remove();
 });
 function setupCode(){
-  var st={v:S.viewMode,g:S.gear,l:S.listen,c:S.selected,
+  var st={e:S.engine,v:S.viewMode,g:S.gear,l:S.listen,c:S.selected,
           m:S.misfireOn?S.misfireCyl:0,k:Math.round(S.intakeLeak*100),
           r:S.sparkRetard,p:S.scenario||""};
   return "#setup="+btoa(JSON.stringify(st));
@@ -2672,17 +3247,85 @@ function applySetupFromHash(){
     var m=/setup=([A-Za-z0-9+/=]+)/.exec(location.hash||"");
     if(!m)return;
     var st=JSON.parse(atob(m[1]));
+    if(st.e&&ENGINES[st.e]&&st.e!==S.engine)switchEngine(st.e);
     if(st.v)setViewMode(st.v);
-    if(typeof st.g==="number"){S.gear=clamp(st.g,0,7);syncGearUI();}
+    if(typeof st.g==="number"){S.gear=clamp(st.g,0,GEARS.length-1);syncGearUI();}
     if(st.l){S.listen=st.l;syncListenUI();}
-    if(st.c){S.selected=clamp(st.c,1,12);
+    if(st.c){S.selected=clamp(st.c,1,P.cylCount);
       cylBtns.forEach(function(b,i){b.classList.toggle("sel",i===S.selected-1);});}
-    if(st.m){S.misfireOn=true;S.misfireCyl=clamp(st.m,1,12);}
+    if(st.m){S.misfireOn=true;S.misfireCyl=clamp(st.m,1,P.cylCount);}
     if(typeof st.k==="number")S.intakeLeak=clamp(st.k,0,100)/100;
     if(typeof st.r==="number")S.sparkRetard=clamp(st.r,0,15);
     syncFaultUI();
   }catch(e){/* malformed setup code: start clean */}
 }
+
+
+/* ---------- engine selector: full clean rebuild per engine ---------- */
+function switchEngine(id){
+  if(!ENGINES[id])return;
+  if(S.scenario)endScenario();
+  S.engine=id;
+  applyEngineParams(id);
+  /* valve geometry offsets per layout (single timing source) */
+  VALVE_TIMING.intake.perp=P.layout==="inline"?-24:-26;
+  VALVE_TIMING.exhaust.perp=P.layout==="inline"?24:26;
+  VALVE_TIMING.intake.maxLift=P.layout==="inline"?9.5:11;
+  VALVE_TIMING.exhaust.maxLift=P.layout==="inline"?9:10;
+  cylState=CYL.map(function(){return{};});
+  updateKinematics();
+  /* clean state: off, neutral, no throttle, faults cleared, A cleared */
+  S.mode="off";S.rpm=0;S.theta=20;S.gear=0;
+  S.throttle=0;S.throttleTarget=0;S.sliderThrottle=0;S.holdThrottle=false;
+  $("thrSlider").value=0;
+  S.selected=1;S.isolateCyl=0;S.flashCyl=1;S.flash=0;
+  S.misfireOn=false;S.misfireCyl=P.cylCount===4?2:5;
+  S.intakeLeak=0;S.sparkRetard=0;S.fuelCut=false;S.catchFactor=0;
+  S.pInt=P.pAtm;S.dpMax=0;S.boostBar=0;S.impellerRpm=0;S.scPowerKw=0;
+  S.exhTemp=24;S.coolTemp=24;S.oilTemp=24;S.roadKmh=0;
+  S.scenario=null;S.scenarioThrottle=0;S.clutchActive=false;S.launchPhase="";
+  S.scenarioStatus="Manual control. Pick a scenario or just start the engine.";
+  exhaustPulses.length=0;
+  if(typeof refA!=="undefined"&&refA){
+    refA=null;$("clearABtn").disabled=true;$("legendA").style.display="none";
+  }
+  inspectId=null;$("inspectCard").style.display="none";
+  resetCycleWindow();
+  /* geometry rebuild */
+  disposeMeshes();
+  buildEngine();
+  if(gl){buildTextures();uploadMeshes();}
+  /* camera framing per engine */
+  cam.dist=P.camDist;cam.yaw=P.camYaw;cam.pitch=0.40;
+  cam.target=[0,P.camTargetY,10];camGoal=null;
+  if(S.viewMode==="exploded")setViewMode("exploded");
+  /* header + panels */
+  document.title="Engine Lab — "+P.name;
+  $("engineSub").textContent=P.sub;
+  $("specLine").innerHTML=P.spec;
+  $("modelNote").innerHTML=P.modelNote;
+  $("gl").setAttribute("aria-label",P.layout==="inline"
+    ?"Interactive 3D cutaway of a supercharged inline-four motorcycle engine"
+    :"Interactive 3D cutaway of a 60 degree V12 engine");
+  document.querySelectorAll("#engineSeg button").forEach(function(b){
+    b.classList.toggle("on",b.dataset.engine===id);
+  });
+  document.querySelectorAll(".boostCell").forEach(function(c){
+    c.style.display=P.supercharged?"":"none";
+  });
+  document.querySelector('#listenSeg button[data-listen="cabin"]').textContent=
+    P.layout==="inline"?"Rider":"Cabin";
+  buildGearUI();buildCylUI();buildMisfireUI();
+  syncFaultUI();syncScenarioUI();setStartUI();
+  sweep.key="";refreshSweeps(true);
+  updateKinematics();drawChart();drawFiringRing();updateTelemetry();
+  selfTests();
+}
+document.querySelectorAll("#engineSeg button").forEach(function(b){
+  b.addEventListener("click",function(){
+    if(b.dataset.engine!==S.engine)switchEngine(b.dataset.engine);
+  });
+});
 
 /* keyboard */
 window.addEventListener("keydown",function(e){
@@ -2699,7 +3342,7 @@ window.addEventListener("keyup",function(e){
   if(e.code==="Space"||e.code==="KeyW")holdOff();
 });
 function shiftGear(d){
-  var g=clamp(S.gear+d,0,7);
+  var g=clamp(S.gear+d,0,GEARS.length-1);
   gearSeg.querySelectorAll("button")[g].click();
 }
 
@@ -2718,7 +3361,7 @@ canvas.addEventListener("pointermove",function(e){
     pointers[e.pointerId]={x:e.clientX,y:e.clientY};
     var a=pointers[ids[0]],b=pointers[ids[1]];
     var d=Math.hypot(a.x-b.x,a.y-b.y);
-    if(pinchDist>0)cam.dist=clamp(cam.dist*pinchDist/Math.max(d,1),760,3400);
+    if(pinchDist>0)cam.dist=clamp(cam.dist*pinchDist/Math.max(d,1),P.camDist*0.45,3400);
     pinchDist=d;
     return;
   }
@@ -2731,7 +3374,7 @@ canvas.addEventListener("pointerup",endPointer);
 canvas.addEventListener("pointercancel",endPointer);
 canvas.addEventListener("wheel",function(e){
   e.preventDefault();
-  cam.dist=clamp(cam.dist*(e.deltaY>0?1.09:0.92),760,3400);
+  cam.dist=clamp(cam.dist*(e.deltaY>0?1.09:0.92),P.camDist*0.45,3400);
 },{passive:false});
 var lastWinW=window.innerWidth;
 window.addEventListener("resize",function(){
@@ -2749,24 +3392,28 @@ function drawGauge(){
   var cv=$("gauge"),g=cv.getContext("2d");
   var W=cv.width,H=cv.height,cx=W/2,cy=H*0.58,R=H*0.50;
   g.clearRect(0,0,W,H);
-  function ang(rpm){return Math.PI*0.75+clamp(rpm,0,9000)/9000*Math.PI*1.5;}
+  var gMax=Math.ceil((P.limiterRpm+400)/1000)*1000;
+  function ang(rpm){return Math.PI*0.75+clamp(rpm,0,gMax)/gMax*Math.PI*1.5;}
   g.lineCap="butt";
   g.strokeStyle="#2a313a";g.lineWidth=13;
-  g.beginPath();g.arc(cx,cy,R,ang(0),ang(9000));g.stroke();
+  g.beginPath();g.arc(cx,cy,R,ang(0),ang(gMax));g.stroke();
   g.strokeStyle="#8a6a24";
-  g.beginPath();g.arc(cx,cy,R,ang(7500),ang(8500));g.stroke();
+  g.beginPath();g.arc(cx,cy,R,ang(P.limiterRpm-1000),ang(P.limiterRpm));g.stroke();
   g.strokeStyle="#b03a30";
-  g.beginPath();g.arc(cx,cy,R,ang(8500),ang(9000));g.stroke();
+  g.beginPath();g.arc(cx,cy,R,ang(P.limiterRpm),ang(gMax));g.stroke();
   g.fillStyle="#8b95a1";g.font="600 17px ui-monospace,Consolas,monospace";
   g.textAlign="center";g.textBaseline="middle";
-  for(var k=0;k<=9;k++){
+  var labelStep=gMax>10000?2:1;
+  for(var k=0;k<=gMax/1000;k++){
     var a=ang(k*1000);
     var x1=cx+Math.cos(a)*(R-13),y1=cy+Math.sin(a)*(R-13);
     var x2=cx+Math.cos(a)*(R-24),y2=cy+Math.sin(a)*(R-24);
-    g.strokeStyle=k>=8?"#c05044":"#5d6773";g.lineWidth=2.4;
+    g.strokeStyle=k*1000>=P.limiterRpm?"#c05044":"#5d6773";g.lineWidth=2.4;
     g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
-    g.fillStyle=k>=8?"#d88a80":"#8b95a1";
-    g.fillText(k,cx+Math.cos(a)*(R-40),cy+Math.sin(a)*(R-40));
+    if(k%labelStep===0){
+      g.fillStyle=k*1000>=P.limiterRpm?"#d88a80":"#8b95a1";
+      g.fillText(k,cx+Math.cos(a)*(R-40),cy+Math.sin(a)*(R-40));
+    }
   }
   var na=ang(S.rpm);
   g.strokeStyle=S.fuelCut?"#ff6a55":"#e8b64c";g.lineWidth=4;g.lineCap="round";
@@ -2778,7 +3425,7 @@ function drawGauge(){
   g.fillStyle="#e8edf1";g.font="700 27px ui-monospace,Consolas,monospace";
   g.fillText(Math.round(S.rpm).toLocaleString("en-US"),cx,cy+30);
   g.fillStyle="#6d7784";g.font="500 13px 'Segoe UI',Arial";
-  g.fillText("rpm · limiter 8 500",cx,cy+54);
+  g.fillText("rpm · limiter "+P.limiterRpm.toLocaleString("en-US").replace(","," "),cx,cy+54);
 }
 /* Cached cycle table for the chart/CSV: pressure + torque vs crank angle
    at the current operating point. Recomputed only when the operating
@@ -2795,7 +3442,7 @@ function sweepStepDeg(){
 }
 function refreshSweeps(force){
   var step=sweepStepDeg();
-  var key=[S.selected,S.mode,step,
+  var key=[S.engine,S.selected,S.mode,step,
            Math.round(S.pInt/2),Math.round(S.dpMax/250),
            Math.round(S.spark),Math.round(S.burnDur),
            S.misfireOn?S.misfireCyl:0,Math.round(S.intakeLeak*20),
@@ -2829,8 +3476,9 @@ function drawChart(){
   g.clearRect(0,0,W,H);
   g.fillStyle="#0b0e11";g.fillRect(0,0,W,H);
   var pTop=Math.max(40,Math.ceil(sweep.pMax/20)*20);
-  var tLo=Math.floor(Math.min(sweep.tMin,0)/250)*250;
-  var tHi=Math.max(500,Math.ceil(sweep.tMax/250)*250);
+  var tStep=sweep.tMax<650?100:250;
+  var tLo=Math.floor(Math.min(sweep.tMin,0)/tStep)*tStep;
+  var tHi=Math.max(tStep*3,Math.ceil(sweep.tMax/tStep)*tStep);
   function X(deg){return L+(Rr-L)*deg/720;}
   function Yp(bar){return B-(B-T)*bar/pTop;}
   function Yt(nm){return B-(B-T)*(nm-tLo)/(tHi-tLo);}
@@ -2850,7 +3498,7 @@ function drawChart(){
   g.fillStyle="#6d7784";g.textAlign="left";
   g.fillText("bar",6,14);
   g.textAlign="right";g.fillText("Nm",W-6,14);
-  for(var tn=tLo;tn<=tHi;tn+=Math.max(250,(tHi-tLo)/4)){
+  for(var tn=tLo;tn<=tHi;tn+=Math.max(tStep,(tHi-tLo)/4)){
     g.fillStyle="#7fa3c4";g.textAlign="left";
     g.fillText(Math.round(tn),Rr+7,Yt(tn));
   }
@@ -2926,7 +3574,7 @@ function drawFiringRing(){
     var lit=S.mode==="running"&&beta<80&&S.dpMax>400;
     var mis=S.misfireOn&&n===S.misfireCyl;
     var glow=lit&&!mis?1-beta/80:0;
-    g.beginPath();g.arc(x,y,21,0,7);
+    g.beginPath();g.arc(x,y,P.cylCount===4?26:21,0,7);
     g.fillStyle=mis?"#2a1210":(glow>0?"rgba(232,140,40,"+(0.35+0.65*glow)+")":"#161c22");
     g.fill();
     g.lineWidth=n===S.selected?3.4:1.6;
@@ -2967,7 +3615,7 @@ function updateTelemetry(){
     ?fmt(S.spark,1)+"<small> °BTDC</small>":"—";
   $("pressLabel").textContent="Cyl "+S.selected+" press";
   $("tPress").innerHTML=fmt(sel.pressure/100,1)+"<small> bar</small>";
-  $("cellPress").classList.toggle("hot",sel.pressure>4500);
+  $("cellPress").classList.toggle("hot",sel.pressure>P.pressRef*0.55);
   $("tPistVel").innerHTML=fmt(Math.abs(sel.pistonVel),1)+"<small> m/s</small>";
   $("tMps").innerHTML=fmt(2*(P.stroke/1000)*S.rpm/60,1)+"<small> m/s</small>";
   $("tRipple").innerHTML=fmt(sweep.tMin)+"…"+fmt(sweep.tMax)+"<small> Nm</small>";
@@ -2979,6 +3627,12 @@ function updateTelemetry(){
   $("tSpeed").innerHTML=fmt(S.roadKmh)+"<small> km/h</small>";
   $("tOil").innerHTML=fmt(S.oilTemp)+"<small> °C</small>";
   $("tIdle").innerHTML=fmt(idleTargetRpm())+"<small> rpm</small>";
+  if(P.supercharged){
+    $("tBoost").innerHTML=S.boostBar.toFixed(2)+"<small> bar</small>";
+    $("tImpeller").innerHTML=Math.round(S.impellerRpm/1000)+"<small>k rpm</small>";
+    $("tCharge").innerHTML=fmt(S.chargeTempC)+"<small> °C</small>";
+    $("tScPower").innerHTML=S.scPowerKw.toFixed(0)+"<small> kW</small>";
+  }
   var fb=$("faultBadge"),fs=faultSummary();
   fb.textContent=fs;fb.classList.toggle("on",!!fs);
   if(S.scenario||S.scenarioStatus)$("scenarioStatus").textContent=S.scenarioStatus;
@@ -2999,7 +3653,8 @@ function updateTelemetry(){
   if(diag)diag.textContent=
     "draw calls "+(gl?lastDrawCalls:"2D")+" · meshes "+meshes.length+
     " · cycle window "+fmt(S.cycleAngleDeg)+"°/720°"+
-    " · chart table "+sweep.n+" pts @"+sweep.stepDeg+"° (cached)";
+    " · chart table "+sweep.n+" pts @"+sweep.stepDeg+"° (cached)"+
+    (P.supercharged?" · plenum "+fmt(plenumPressure(S.rpm))+" kPa abs":"");
   var badge=$("stateBadge");
   var label={off:"ENGINE OFF",cranking:"CRANKING",running:"RUNNING",stopping:"STOPPING"}[S.mode];
   if(S.fuelCut&&S.mode==="running")label="LIMITER — FUEL CUT";
@@ -3017,72 +3672,90 @@ function updateTelemetry(){
    Self-tests (numeric verification of the model)
    ===================================================================== */
 function selfTests(){
-  var disp=12*P.vdCyl/1000;
-  var travel=pistonX(0)-pistonX(Math.PI);
-  var order=P.firingOrder.map(function(n){return fireAngleOf[n];});
-  var intervalsOk=true;
-  for(var i=1;i<12;i++)if(order[i]-order[i-1]!==60)intervalsOk=false;
-  var mps=2*(P.stroke/1000)*8500/60;
-  /* rod-length invariant: |piston pin − crank pin| must equal rod length
-     at every crank angle (exact slider-crank, not a sine approximation) */
-  var rodErr=0;
-  for(var ra=0;ra<720;ra+=3){
-    var a=ra*DEG;
-    var px=pistonX(a),cx2=P.r*Math.sin(a),cy2=P.r*Math.cos(a);
-    var d=Math.hypot(cx2,px-cy2);
-    rodErr=Math.max(rodErr,Math.abs(d-P.rod));
-  }
-  /* cam/valve phase: lift peaks at the timing-window centre, and the
-     derived lobe angle points at the bucket at that crank angle */
-  var camOk=true;
-  [VALVE_TIMING.intake,VALVE_TIMING.exhaust].forEach(function(timing){
-    var centre=valveCentreBeta(timing);
-    if(Math.abs(valveLift(centre,timing)-timing.maxLift)>1e-9)camOk=false;
-    if(valveLift(timing.open-1,timing)!==0)camOk=false;
-    if(valveLift(timing.close+1,timing)!==0)camOk=false;
+  var current=S.engine,lines=[];
+  ["v12","h2r"].forEach(function(id){
+    applyEngineParams(id);
+    var disp=P.cylCount*P.vdCyl/1000;
+    var travel=pistonX(0)-pistonX(Math.PI);
+    var interval=720/P.cylCount,intervalsOk=true;
+    P.firingOrder.forEach(function(n,i){
+      if(fireAngleOf[n]!==i*interval)intervalsOk=false;
+    });
+    var mps=2*(P.stroke/1000)*P.limiterRpm/60;
+    var rodErr=0;
+    for(var ra=0;ra<720;ra+=3){
+      var a=ra*DEG;
+      var d=Math.hypot(P.r*Math.sin(a),pistonX(a)-P.r*Math.cos(a));
+      rodErr=Math.max(rodErr,Math.abs(d-P.rod));
+    }
+    var camOk=true;
+    [VALVE_TIMING.intake,VALVE_TIMING.exhaust].forEach(function(timing){
+      if(Math.abs(valveLift(valveCentreBeta(timing),timing)-timing.maxLift)>1e-9)camOk=false;
+      if(valveLift(timing.open-1,timing)!==0)camOk=false;
+      if(valveLift(timing.close+1,timing)!==0)camOk=false;
+    });
+    function brakeAt(rpm,opts){
+      var prm=steadyPrm(rpm,1,opts);
+      var tInd=meanIndicatedTorque(prm);
+      var tBrake=tInd-frictionTorque(rpm)-scTorque(rpm,1);
+      var vdM3=P.cylCount*P.vdCyl*1e-9;
+      return{tInd:tInd,tBrake:tBrake,prm:prm,
+             imep:tInd*4*Math.PI/vdM3/1e5,bmep:tBrake*4*Math.PI/vdM3/1e5,
+             hp:tBrake*rpm*2*Math.PI/60/745.7,
+             cv:tBrake*rpm*2*Math.PI/60/1000/0.7355};
+    }
+    function peakP(rpm){
+      var prm=steadyPrm(rpm,1),pk=0;
+      for(var b=-40;b<=90;b+=0.5)pk=Math.max(pk,pressureAt(b,prm)/100);
+      return pk;
+    }
+    lines.push("— "+P.name+" —");
+    lines.push("✓ displacement "+disp.toFixed(1)+" cc ("+P.cylCount+" × π/4 × "+
+      P.bore+"² × "+P.stroke+") · travel "+travel.toFixed(3)+" mm · rod err "+
+      rodErr.toExponential(1)+" mm");
+    lines.push("✓ firing every "+interval+"° over 720° ("+P.firingOrder.join("-")+
+      "): "+(intervalsOk?"verified":"FAILED")+" · cam/valve one source: "+
+      (camOk?"ok":"FAILED"));
+    lines.push("✓ mean piston speed @"+P.limiterRpm.toLocaleString("en-US")+" = "+
+      mps.toFixed(2)+" m/s");
+    if(id==="v12"){
+      var a=brakeAt(6750),b=brakeAt(8500);
+      lines.push("✓ WOT MAP @6,750 = "+a.prm.pInt.toFixed(1)+" kPa · brake "+
+        a.tBrake.toFixed(0)+" Nm @6,750 (ref 720) · "+b.cv.toFixed(0)+
+        " CV @8,500 (ref 770)");
+      lines.push("✓ IMEP/BMEP @6,750 = "+a.imep.toFixed(1)+" / "+a.bmep.toFixed(1)+
+        " bar · peak pressure "+peakP(6750).toFixed(0)+" bar");
+    }else{
+      var t=brakeAt(12500),h=brakeAt(14000);
+      lines.push("✓ boost WOT MAP 6k/10k/14k = "+
+        [6000,10000,14000].map(function(r){return steadyPrm(r,1).pInt.toFixed(0);}).join("/")+
+        " kPa abs (cap ≈2.4× atm) · impeller @14k = "+
+        Math.round(14000*P.impellerRatio).toLocaleString("en-US")+" rpm");
+      lines.push("✓ brake "+t.tBrake.toFixed(0)+" Nm @12,500 (ref 165) · "+
+        h.hp.toFixed(0)+" hp @14,000 (ref 310, static) · SC drive "+
+        (scTorque(14000,1)*14000*2*Math.PI/60/1000).toFixed(0)+" kW @14k");
+      lines.push("✓ IMEP/BMEP @12,500 = "+t.imep.toFixed(1)+" / "+t.bmep.toFixed(1)+
+        " bar · peak pressure "+peakP(14000).toFixed(0)+" bar @14k WOT · charge "+
+        Math.round(chargeTempK(14000)-273.15)+" °C");
+      var leakMap=steadyPrm(12500,1,{leak:0.7}).pInt;
+      lines.push("✓ boost leak 70% @12,500 WOT: MAP "+t.prm.pInt.toFixed(0)+
+        " → "+leakMap.toFixed(0)+" kPa abs");
+    }
+    var testRpm=id==="v12"?3000:9000;
+    var healthy=meanIndicatedTorque(steadyPrm(testRpm,1));
+    var mis=meanIndicatedTorque(steadyPrm(testRpm,1,{misfireCyl:1}));
+    var ret=meanIndicatedTorque(steadyPrm(testRpm,1,{retard:12}));
+    lines.push("✓ misfire 1 cyl @"+testRpm.toLocaleString("en-US")+" WOT: "+
+      ((mis/healthy-1)*100).toFixed(1)+"% mean indicated torque · spark retard 12°: "+
+      ((ret/healthy-1)*100).toFixed(1)+"%, exhaust target +132 °C");
+    var idleHealthy=steadyPrm(P.idleRpm,0.06).pInt;
+    var idleLeak=steadyPrm(P.idleRpm,0.06,{leak:0.7}).pInt;
+    lines.push("✓ intake leak 70% at idle throttle: MAP "+idleHealthy.toFixed(0)+
+      " → "+idleLeak.toFixed(0)+" kPa (lean, hunting)");
   });
-  function brakeAt(rpm){
-    var prm=steadyPrm(rpm,1); /* WOT incl. throttle drop + heat loss */
-    var tInd=meanIndicatedTorque(prm);
-    var tBrake=tInd-frictionTorque(rpm);
-    var vdM3=12*P.vdCyl*1e-9;
-    return{tInd:tInd,tBrake:tBrake,prm:prm,
-           imep:tInd*4*Math.PI/vdM3/1e5,
-           bmep:tBrake*4*Math.PI/vdM3/1e5};
-  }
-  var at6750=brakeAt(6750),at8500=brakeAt(8500);
-  var cv8500=at8500.tBrake*8500*2*Math.PI/60/1000/0.7355;
-  var pPeak=0;
-  for(var pb=-40;pb<=80;pb+=0.5)
-    pPeak=Math.max(pPeak,pressureAt(pb,at6750.prm)/100);
-  var lines=[
-    "✓ displacement "+disp.toFixed(1)+" cc (12 × π/4 × 95² × 76.4)",
-    "✓ piston travel TDC→BDC = "+travel.toFixed(3)+" mm = stroke",
-    "✓ rod-length invariant max error = "+rodErr.toExponential(1)+" mm",
-    "✓ firing every 60° over 720°: "+(intervalsOk?"order verified":"FAILED"),
-    "✓ cam/valve timing from one source: "+(camOk?"lift peaks at lobe centre":"FAILED"),
-    "✓ mean piston speed @8,500 = "+mps.toFixed(2)+" m/s",
-    "✓ WOT MAP @6,750 = "+at6750.prm.pInt.toFixed(1)+" kPa (throttle drop incl.)",
-    "✓ model brake torque @6,750 = "+at6750.tBrake.toFixed(0)+" Nm (ref 720)",
-    "✓ model power @8,500 = "+cv8500.toFixed(0)+" CV (ref 770)",
-    "✓ IMEP/BMEP @6,750 = "+at6750.imep.toFixed(1)+" / "+at6750.bmep.toFixed(1)+" bar",
-    "✓ peak cylinder pressure @6,750 WOT = "+pPeak.toFixed(0)+" bar"
-  ];
-  /* Fault Lab numeric checks (same gas model the live sim integrates) */
-  var healthy3000=meanIndicatedTorque(steadyPrm(3000,1));
-  var mis3000=meanIndicatedTorque(steadyPrm(3000,1,{misfireCyl:5}));
-  var ret3000=meanIndicatedTorque(steadyPrm(3000,1,{retard:12}));
-  var idleMapHealthy=steadyPrm(850,0.06).pInt;
-  var idleMapLeak=steadyPrm(850,0.06,{leak:0.7}).pInt;
-  lines.push("✓ misfire cyl 5 @3,000 WOT: mean indicated torque "+
-    healthy3000.toFixed(0)+" → "+mis3000.toFixed(0)+" Nm ("+
-    ((mis3000/healthy3000-1)*100).toFixed(1)+"%, IMEP scales with it)");
-  lines.push("✓ spark retard 12° @3,000 WOT: torque "+
-    ((ret3000/healthy3000-1)*100).toFixed(1)+"%, exhaust target +132 °C");
-  lines.push("✓ intake leak 70% at idle throttle: MAP "+
-    idleMapHealthy.toFixed(0)+" → "+idleMapLeak.toFixed(0)+" kPa (lean, hunting)");
+  applyEngineParams(current);
   $("selfTest").innerHTML=lines.join("<br>");
-  if(window.console)console.info("[V12 self-test]\n"+lines.join("\n"));
+  if(window.console)console.info("[Engine Lab self-test]\n"+lines.join("\n"));
 }
 
 /* =====================================================================
@@ -3097,6 +3770,8 @@ function frame(now){
   lastT=now;
   if(dtReal>0)frameMsEMA=frameMsEMA*0.92+dtReal*1000*0.08;
   if(!S.paused)stepSim(dtReal*S.speed);
+  if(P.supercharged&&!S.paused)
+    impellerAngle=(impellerAngle+S.impellerRpm*6*dtReal*S.speed)%360;
   /* exploded-view transition (critically damped approach) */
   S.explode+=(S.explodeTarget-S.explode)*(1-Math.exp(-dtReal*5.5));
   if(Math.abs(S.explodeTarget-S.explode)<0.001)S.explode=S.explodeTarget;
@@ -3155,6 +3830,7 @@ if(!glOk)gl=null;
 if(window.innerWidth>900){
   ["grpRun","grpView","grpSound"].forEach(function(id){$(id).open=true;});
 }
+$("modelNote").innerHTML=P.modelNote;
 applySetupFromHash();
 refreshSweeps();
 drawChart();drawFiringRing();
