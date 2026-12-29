@@ -385,6 +385,8 @@
       <div class="cell"><label>Road speed</label><output class="mono" id="tSpeed">0 <small>km/h</small></output></div>
       <div class="cell"><label>Oil temp</label><output class="mono" id="tOil">— <small>°C</small></output></div>
       <div class="cell"><label>Idle target</label><output class="mono" id="tIdle">— <small>rpm</small></output></div>
+      <div class="cell"><label>Pipe wave a</label><output class="mono" id="tWave">— <small>m/s</small></output></div>
+      <div class="cell"><label>Pipe tuned</label><output class="mono" id="tTuned">— <small>rpm</small></output></div>
       <div class="cell boostCell" style="display:none"><label>Boost</label><output class="mono" id="tBoost">— <small>bar</small></output></div>
       <div class="cell boostCell" style="display:none"><label>Impeller</label><output class="mono" id="tImpeller">— <small>rpm</small></output></div>
       <div class="cell boostCell" style="display:none"><label>Charge temp</label><output class="mono" id="tCharge">— <small>°C</small></output></div>
@@ -397,6 +399,7 @@
     <div id="chartLegend">
       <span class="legendItem"><span class="legendLine press"></span>Pressure · bar</span>
       <span class="legendItem"><span class="legendLine torque"></span>Torque · Nm</span>
+      <span class="legendItem"><span class="legendLine" style="background:#3fa7a0"></span>Pipe port · bar g</span>
       <span class="legendItem" id="legendA" style="display:none"><span class="legendLine" style="background:#8b95a1"></span>A reference</span>
       <button id="csvBtn" type="button">Export CSV</button>
     </div>
@@ -582,7 +585,8 @@
      1. MODEL      parameters, kinematics, gas model, simulation state
      2. GEOMETRY   procedural meshes and assembly/explode metadata
      3. GL         WebGL1 renderer + Canvas2D fallback
-     4. AUDIO      synthesized firing-pulse sound (no samples)
+     4. AUDIO      synthesized sound (no samples); exhaust from the
+                   computed 1-D tailpipe pressure waveform
      5. UI         controls, orbit input, CSV export
      6. TELEMETRY  gauge, cached cycle chart, self-tests, main loop
    ===================================================================== */
@@ -616,7 +620,8 @@ v12:{
     {name:"3",ratio:1.76},{name:"4",ratio:1.38},{name:"5",ratio:1.14},
     {name:"6",ratio:0.94},{name:"7",ratio:0.79}],
   finalDrive:3.0,wheelR:0.35,vehMass:1525,dragCdA:0.62,rollC:0.012,
-  pulsesPerRev:6,camYaw:2.42,camDist:1560,camTargetY:52,deckDist:225,flameDist:222,
+  pulsesPerRev:6,pipe:{segs:[[0.85,42],[0.50,52],[1.05,76]],intake:[0.34,48]},
+  camYaw:2.42,camDist:1560,camTargetY:52,deckDist:225,flameDist:222,
   modelNote:"Procedural simulation, not factory CAD. Exact slider-crank kinematics "+
     "(x = r·cosθ + √(l² − r²·sin²θ)), 720° four-stroke cycle per cylinder, "+
     "polytropic compression/expansion with Wiebe heat release, manifold "+
@@ -642,7 +647,8 @@ h2r:{
     {name:"3",ratio:1.68},{name:"4",ratio:1.42},{name:"5",ratio:1.23},
     {name:"6",ratio:1.08}],
   finalDrive:3.8,wheelR:0.31,vehMass:300,dragCdA:0.55,rollC:0.015,
-  pulsesPerRev:2,camYaw:0.85,camDist:1180,camTargetY:35,deckDist:152,flameDist:150,
+  pulsesPerRev:2,pipe:{segs:[[0.42,38],[0.35,48],[0.85,64]],intake:[0.19,42]},
+  camYaw:0.85,camDist:1180,camTargetY:35,deckDist:152,flameDist:150,
   modelNote:"Procedural simulation, not factory CAD. Same exact slider-crank + "+
     "Wiebe/polytropic gas core as the V12, plus a centrifugal supercharger: "+
     "pressure ratio rises roughly with impeller speed² to ≈<b>2.4× atmospheric "+
@@ -674,15 +680,16 @@ rg500:{
     {name:"3",ratio:1.53},{name:"4",ratio:1.27},{name:"5",ratio:1.09},
     {name:"6",ratio:0.96}],
   finalDrive:2.90,wheelR:0.31,vehMass:235,dragCdA:0.50,rollC:0.015,
-  pulsesPerRev:4,camYaw:0.85,camDist:1080,camTargetY:30,deckDist:150,flameDist:148,
+  pulsesPerRev:4,pipe:{segs:[[0.35,38],[0.30,92],[0.16,96],[0.21,64],[0.12,34]],intake:[0.22,40]},
+  camYaw:0.85,camDist:1080,camTargetY:30,deckDist:150,flameDist:148,
   modelNote:"Procedural simulation, not factory CAD. A real <b>two-stroke cycle</b>: "+
     "every cylinder fires once per revolution (360° cycle, a power pulse every 90°), "+
     "there are no poppet valves or camshafts — the piston uncovers exhaust and transfer "+
     "ports (exhaust opens ≈84° ATDC stock, transfer ≈114° ATDC; symmetric closing), "+
     "fresh charge is pumped through the crankcases by rotary disc-valve induction, and "+
     "trapped compression only begins when the exhaust port closes, so trapped CR is far "+
-    "below the geometric 7.0:1. Scavenging efficiency and expansion-chamber resonance are "+
-    "lumped rpm factors (1-D pipe waves come in a later stage): weak below ≈6,500 rpm, a "+
+    "below the geometric 7.0:1. Scavenging efficiency is a lumped factor and the "+
+    "expansion-chamber plugging wave is timed by the 1-D pipe model below: weak below ≈6,500 rpm, a "+
     "violent hit as the chambers come on song, peak at 9,500, falling after. The SAEC "+
     "power valves lower the effective exhaust port at low rpm in the model. Premix oil "+
     "smokes in proportion to cold/rich running; sustained low-rpm running fouls plugs; "+
@@ -701,7 +708,7 @@ var P=null,CYL=[],fireAngleOf={},pinPhase=[],GEARS=[];
    Stock values are exact identities in every formula below, so the
    published calibration cannot drift at the default tune. Lumped
    models, disclosed in the Model panel: knock margin from required
-   octane, header scavenging as a shifted resonance factor, damage as
+   octane, header length as 1-D pipe wave timing (Stage 5), damage as
    accumulated knock/over-temperature wear.                        */
 var STOCK_TUNE={cam:0,comp:0,spark:0,octane:98,header:1,flywheel:1,pulley:1,intercooler:0};
 var TUNE={cam:0,comp:0,spark:0,octane:98,header:1,flywheel:1,pulley:1,intercooler:0};
@@ -713,7 +720,7 @@ var TUNE_PRESETS={
   h2r:{stock:{},stage1:{cam:2,comp:0.2,spark:2,octane:98,header:1,flywheel:0.9,pulley:1.04,intercooler:0.3},
        track:{cam:-4,comp:0.4,spark:4,octane:102,header:0.92,flywheel:0.8,pulley:1.1,intercooler:0.6}},
   rg500:{stock:{},stage1:{cam:3,comp:0.3,spark:2,octane:98,header:0.97,flywheel:0.9},
-       track:{cam:7,comp:0.7,spark:4,octane:102,header:0.94,flywheel:0.75}}
+       track:{cam:9,comp:0.7,spark:4,octane:102,header:0.97,flywheel:0.75}}
 };
 function setTune(partial){
   if(!partial)return TUNE;
@@ -815,13 +822,28 @@ var RG_TUNE_NOTE=" <b>RG500 Tune Lab mapping:</b> the cam knob is <b>port timing
   "An air leak is a lean-seizure risk at sustained load, not just a hunting idle.";
 var TUNE_NOTE=" <b>Tune Lab</b> (lumped models, stock = identity): cam timing shifts "+
   "valve events, the volumetric-efficiency peak and dynamic compression; compression "+
-  "ratio scales motored pressure and Otto efficiency; header length shifts a scavenging "+
-  "resonance (full 1-D pipe waves come later); flywheel scales rotating inertia. Knock is a "+
+  "ratio scales motored pressure and Otto efficiency; header length is the physical "+
+  "primary-pipe (RG500: chamber) length in the 1-D wave model; flywheel scales rotating inertia. Knock is a "+
   "required-octane margin (compression + spark + boost above stock + charge temperature vs "+
   "fuel RON, load- and rpm-weighted): the ECU pulls spark against it, severe knock costs "+
   "torque, raises exhaust temperature and accumulates damage that bleeds compression and "+
   "power until repaired. Pulley ratio spins the supercharger faster (boost, charge heat and "+
   "drive power follow); intercooler effectiveness removes compressor temperature rise.";
+var PIPE_NOTE=" <b>1-D pipe acoustics</b> (assumed geometry, disclosed): exhaust "+
+  "primaries, collector and tailpipe (RG500: header, diffuser, belly, baffle, stinger) are "+
+  "wave paths with temperature-dependent sound speed a=√(γRT) (≈590 m/s hot, V12 at its "+
+  "torque peak). The blowdown pulse reflects at each area change with "+
+  "R=(A₁−A₂)/(A₁+A₂) — expansion returns a rarefaction, contraction (the RG500 baffle) "+
+  "returns the positive plugging wave, the open tailpipe reflects at R≈−0.85 through muffler "+
+  "loss. Returning-wave arrival vs crank angle sets the scavenging/chamber factor in the gas "+
+  "model, so the header knob moves the tuned rpm inversely with length; the stock pipe is the "+
+  "calibration the base VE curve was fitted at. Intake runners are wave-timed the same way "+
+  "(ram return before IVC; an intake leak is a shunt that weakens the plenum reflection). "+
+  "Live, a wave-digital delay line per bank/chamber propagates the actual blowdown pulses "+
+  "(misfire = motored pulse, fuel cut = weak pulse) and the tailpipe pressure waveform from "+
+  "that line is the exhaust sound source; the teal chart trace is the modeled pressure at the "+
+  "selected cylinder's exhaust port; visual pulse packets travel at a(T) slowed ~140×. "
+  +"Pipe lengths/diameters are model assumptions, not factory data.";
 function egtSteady(rpm,throttle,dpMax,knock){
   var loadF=clamp(dpMax/P.dpRef,0,1);
   if(P.twoStroke){
@@ -1043,19 +1065,145 @@ function meanIndicatedTorque(prm){
   for(var i=0;i<N;i++)sum+=indicatedTorque(i*P.cycleDeg/N,prm);
   return sum/N;
 }
-function volumetricEff(rpm){
+
+/* ---------------- 1-D pipe acoustics (Stage 5) ----------------
+   Steady gas exchange uses the reflection series of the pipe geometry:
+   the blowdown pulse travels each segment at a=sqrt(gamma*R*T), reflects
+   at area changes with R=(A1-A2)/(A1+A2) (expansion -> rarefaction back
+   to the port, contraction -> positive plugging wave, open end -> -0.85
+   through muffler loss), and the returning wave's arrival crank angle
+   vs the overlap / port-closing window scores the scavenging benefit.
+   The header tune knob is the physical primary length (RG500: whole
+   chamber length), so tuned rpm moves inversely with length. Stock
+   length is the calibration: four-stroke VE takes only the wave delta
+   vs stock (the base VE curve already contains stock scavenging), and
+   the RG500 chamber factor is the wave score itself, replacing the old
+   lumped Gaussian. Intake runners are wave-timed the same way; a leak
+   is a shunt conductance that weakens the plenum reflection. The live
+   wave-digital delay line (below, with the audio) propagates the same
+   geometry in crank-angle steps for tailpipe pressure / sound / trace. */
+function pipeWaveSpeed(tempK){return Math.sqrt(1.33*287*Math.max(tempK,200));}
+/* effective mean exhaust-gas temperature in the pipe at WOT-ish load */
+function pipeGasTempK(rpm){
+  var x=clamp(rpm/P.limiterRpm,0,1.05);
+  return P.twoStroke?560+300*x:620+380*x;
+}
+function pipeReflection(a1,a2){return (a1-a2)/(a1+a2);} /* areas, any unit */
+/* reflection paths from the exhaust port: cumulative length, coefficient,
+   attenuation (wall friction + junction loss; muffler on the open end) */
+function pipePaths(header){
+  var segs=P.pipe.segs,paths=[],Lcum=0;
+  for(var i=0;i<segs.length;i++){
+    var scale=(P.twoStroke||i===0)?header:1;
+    Lcum+=segs[i][0]*scale;
+    var R=i<segs.length-1
+      ?pipeReflection(segs[i][1]*segs[i][1],segs[i+1][1]*segs[i+1][1])
+      :-0.85; /* open tailpipe / stinger */
+    var att=Math.exp(-0.28*Lcum)*(i===0?1:0.8);
+    if(i===segs.length-1)att*=(P.twoStroke?0.4:0.22);
+    paths.push({L:Lcum,R:R,att:att});
+  }
+  return paths;
+}
+function exhaustWaveScore(rpm,header){
+  if(rpm<200)return 0;
+  var a=pipeWaveSpeed(pipeGasTempK(rpm)),dps=6*rpm,score=0;
+  var evo=P.twoStroke?84:180;
+  var paths=pipePaths(header);
+  for(var i=0;i<paths.length;i++){
+    var p=paths[i],arr=evo+2*dps*p.L/a,c;
+    if(P.twoStroke){
+      if(p.R>0){ /* plugging wave: arrive just before exhaust port closes (276°) */
+        c=p.R*p.att*(Math.exp(-Math.pow((arr-268)/31,2))
+                     -0.85*Math.exp(-Math.pow((arr-182)/38,2)));
+        /* an early positive return fights the transfer flow: penalty */
+      }else{     /* diffuser suction while transfers are open */
+        c=-p.R*p.att*0.35*Math.exp(-Math.pow((arr-186)/42,2));
+      }
+    }else{
+      /* rarefaction at overlap (360°) scavenges best; a return during the
+         exhaust stroke still helps pumping; positive return hurts */
+      var w=Math.exp(-Math.pow((arr-362)/56,2))
+           +0.35*Math.exp(-Math.pow((arr-298)/78,2));
+      c=-p.R*p.att*w;
+    }
+    score+=c;
+  }
+  return score;
+}
+/* rpm where the returning wave best aligns (the pipe's tuned rpm) */
+var pipeResCache={};
+function pipeResonanceRpm(header){
+  var key=P.id+"|"+Math.round(header*200);
+  if(pipeResCache[key])return pipeResCache[key];
+  var best=0,bestS=-1e9;
+  for(var r=2000;r<=P.limiterRpm*1.08;r+=100){
+    var sc=exhaustWaveScore(r,header);
+    if(sc>bestS){bestS=sc;best=r;}
+  }
+  pipeResCache[key]=best;
+  return best;
+}
+/* intake ram: suction wave from IVO reflects off the plenum/airbox
+   (open-ish end) and returns as compression before IVC; three round
+   trips with decay. H2R plenum is a smaller, damped reflection and the
+   charge is hot (faster sound). A leak shunts the reflection. */
+function intakeRamScore(rpm,leak){
+  if(P.twoStroke||rpm<200)return 0; /* disc valve + crankcase: lumped */
+  var L=P.pipe.intake[0];
+  var tempK=P.supercharged?chargeTempK(rpm):320;
+  var a=Math.sqrt(1.4*287*tempK);
+  var R=(P.supercharged?-0.55:-0.75)*(1-0.55*clamp(leak||0,0,1));
+  var rtDeg=2*6*rpm*L/a,score=0,att=0.55;
+  for(var k=1;k<=3;k++){
+    var arr=345+k*rtDeg; /* IVO ~345° + round trips */
+    var w=Math.exp(-Math.pow((arr-555)/70,2))
+         +0.4*Math.exp(-Math.pow((arr-450)/90,2));
+    score+=-R*att*w;
+    att*=0.55;
+  }
+  return score;
+}
+/* VE multiplier from pipe waves. Four-stroke: delta vs stock pipe, so
+   stock calibration is exact by construction and the Stage 1 header
+   Gaussian is gone (replaced, not stacked). Cached: the live loop asks
+   every substep. */
+var pipeFactorCache={},pipeFactorCacheN=0;
+function pipeWaveFactor(rpm,leak){
+  if(P.twoStroke)return 1; /* chamber factor lives in volumetricEff */
+  var key=P.id+"|"+Math.round(rpm/25)+"|"+Math.round(TUNE.header*200)
+         +"|"+Math.round((leak||0)*20);
+  var hit=pipeFactorCache[key];
+  if(hit!==undefined)return hit;
+  var f=1+0.55*(exhaustWaveScore(rpm,TUNE.header)-exhaustWaveScore(rpm,1))
+         +0.12*(intakeRamScore(rpm,leak)-intakeRamScore(rpm,0));
+  if(pipeFactorCacheN>600){pipeFactorCache={};pipeFactorCacheN=0;}
+  pipeFactorCache[key]=f;pipeFactorCacheN++;
+  return f;
+}
+/* RG500 chamber factor: the plugging-wave score itself (stock peak
+   score ~0.49 at 9,000 rpm; gain calibrated so 9,500 rpm matches the
+   previous lumped chamber factor and 94 hp stands). */
+function chamberWaveFactor(rpm){
+  var cs=exhaustWaveScore(rpm,TUNE.header);
+  return 1+(cs>0?0.44:0.26)*cs;
+}
+
+function volumetricEff(rpm,leak){
   if(P.twoStroke){
-    /* Lumped scavenging + expansion-chamber resonance. Delivery and
-       trapping are poor at low rpm (charge short-circuits out of the
-       exhaust), the chamber return wave stuffs escaped charge back
-       near its tuned rpm, and trapping falls again past the peak.
-       Chamber length (header knob) moves the tuned rpm inversely;
-       raising the ports (cam knob) moves the whole band up and
-       weakens the bottom end. Stock knobs are the calibration. */
-    var peak=P.vePeakRpm/TUNE.header+TUNE.cam*60;
-    var scav=0.55+0.45*smoothstep(4800,8600,rpm);
-    var chamber=1+0.22*Math.exp(-Math.pow((rpm-peak)/1600,2));
-    var fall=1-0.40*smoothstep(9800,11300,rpm);
+    /* Lumped scavenging + 1-D expansion-chamber plugging wave.
+       Delivery and trapping are poor at low rpm (charge short-circuits
+       out of the exhaust), the baffle's positive return wave stuffs
+       escaped charge back just before the port closes near its tuned
+       rpm, and trapping falls again past the peak. Chamber length
+       (header knob) moves the tuned rpm inversely; raising the ports
+       (cam knob) moves the whole band up and weakens the bottom end.
+       The cam shift enters as an effective wave-timing offset: raised
+       ports close later, so the wave must arrive later = higher rpm. */
+    var scav=0.60+0.40*smoothstep(4800,8600,rpm);
+    var cs=exhaustWaveScore(rpm-TUNE.cam*60,TUNE.header);
+    var chamber=1+(cs>0?0.44:0.26)*cs; /* early-return penalty is real but softer */
+    var fall=1-0.46*smoothstep(9600,11200,rpm);
     var lowEnd=(0.85+0.15*smoothstep(2200,6200,rpm))
               *(1-Math.max(0,TUNE.cam)*0.012*(1-smoothstep(4000,8000,rpm)));
     /* raised ports breathe at the top end, at the bottom end's expense */
@@ -1064,22 +1212,16 @@ function volumetricEff(rpm){
     return scav*chamber*fall*lowEnd*portTop;
   }
   /* Tuned-intake shape: peak trapping near the published torque peak,
-     with a gentler high-rpm fall-off than v1. Calibration, not factory data.
+     with a gentler high-rpm fall-off than v1. Calibration, not factory
+     data — this base curve is the stock pipe's scavenging/ram result.
      Tune Lab: cam advance moves the trapping peak to lower rpm (retard
-     to higher); header length moves the exhaust-scavenging resonance
-     (longer primary = tuned lower). The scavenging term is a difference
-     of two resonances, so it is exactly zero at stock header length. */
+     to higher); header length and intake leak act through the 1-D pipe
+     wave factor (delta vs stock, exactly 1 at stock pipe, no leak). */
   var peak=P.vePeakRpm-TUNE.cam*(P.limiterRpm/8500)*55;
   var d=(rpm-peak)/P.veWidth;
   var ve=P.veBase+P.veAmp*Math.exp(-d*d)
     -(P.veDrop||0.035)*smoothstep(P.limiterRpm*(P.veDropStart||0.93),P.limiterRpm*1.05,rpm);
-  if(TUNE.header!==1){
-    var w=P.veWidth*0.62;
-    var gNew=Math.exp(-Math.pow((rpm-P.vePeakRpm/TUNE.header)/w,2));
-    var gStock=Math.exp(-Math.pow((rpm-P.vePeakRpm)/w,2));
-    ve*=1+0.05*(gNew-gStock);
-  }
-  return ve;
+  return ve*pipeWaveFactor(rpm,leak);
 }
 function frictionTorque(rpm,coldFactor){ /* fmep model → Nm */
   var fmepBar=P.fric[0]+P.fric[1]*rpm+P.fric[2]*rpm*rpm;
@@ -1153,7 +1295,7 @@ function heatLossFraction(rpm,pInt){
 /* Net combustion pressure-rise amplitude at an operating point. The gross
    coefficient is a calibration constant chosen so the model reproduces the
    published 720 Nm / 770 CV after throttle drop, heat loss and friction. */
-function combustionDpMax(rpm,pInt,fuelFactor){
+function combustionDpMax(rpm,pInt,fuelFactor,leak){
   /* two-stroke crankcase pumping still delivers charge at idle
      manifold pressures where a four-stroke would be all residual */
   var dilution=P.twoStroke
@@ -1173,7 +1315,7 @@ function combustionDpMax(rpm,pInt,fuelFactor){
   var tuneF=eta(effectiveCR())/eta(P.compression)
     *(1+TUNE.cam*0.0035*(1-clamp(rpm/P.limiterRpm,0,1)))
     *(1-0.18*((typeof S!=="undefined"&&S)?S.damage:0)/100);
-  return P.dpCoeff*volumetricEff(rpm)*(pInt/P.pAtm)*density*dilution*
+  return P.dpCoeff*volumetricEff(rpm,leak)*(pInt/P.pAtm)*density*dilution*
          (1-heatLossFraction(rpm,pInt))*fuelFactor*tuneF;
 }
 function steadyPrm(rpm,throttle,opts){
@@ -1186,7 +1328,7 @@ function steadyPrm(rpm,throttle,opts){
   var sparkOff=TUNE.spark-(opts.retard||0);
   var knock=steadyKnock(rpm,pInt,sparkOff);
   var prm={rpm:rpm,pInt:pInt,
-           dpMax:combustionDpMax(rpm,pInt,lean)*knockDpFactor(knock.intensity),
+           dpMax:combustionDpMax(rpm,pInt,lean,leak)*knockDpFactor(knock.intensity),
            spark:P.sparkBase+P.sparkGain*Math.min(rpm/P.sparkRpmRef,1)-4*throttle
                  +sparkOff-knock.pull,
            burnDur:P.burnBase-P.burnDrop*Math.min(rpm/P.limiterRpm,1),pEvo:0,
@@ -1435,7 +1577,7 @@ function updateGasParams(dt){
     S.knock=0;
     S.knockPull+=(0-S.knockPull)*(1-Math.exp(-dt/1.2));
   }
-  S.dpMax=combustionDpMax(S.rpm,S.pInt,fuel*S.catchFactor*lean)
+  S.dpMax=combustionDpMax(S.rpm,S.pInt,fuel*S.catchFactor*lean,S.intakeLeak)
           *knockDpFactor(S.knock);
 }
 
@@ -1446,6 +1588,185 @@ function spawnExhaustPulse(cyl){
   exhaustPulses.push({cyl:cyl.num,bank:cyl.bank,station:cyl.station,p:0,
     intensity:mis?0.12:clamp(0.35+S.dpMax/P.dpRef,0,1.15)});
 }
+
+/* ---- Live 1-D pipe: wave-digital delay lines per bank / chamber ----
+   Each segment carries forward/backward pressure waves in ring buffers;
+   junctions scatter with the same area-ratio physics as the steady
+   reflection series (multi-port: p = 2*sum(a_i/Z_i)/sum(1/Z_i)).
+   Ports are driven by the modeled cylinder pressure during the exhaust
+   event (misfire cylinder = motored pulse, fuel cut = weak pulse) and
+   reflect when the valve/port is shut; the open tailpipe reflects at
+   -0.85. Stepped in crank degrees, so wave timing vs valve events is
+   exact at any rpm; step coarsens with adaptive quality on slow phones.
+   The same stepper runs offline over 3 cycles for the chart trace and
+   the exhaust-sound waveform, so all three read one model. */
+var PIPE_RING=1024;
+function pipeSeg(L0,dia,scale){
+  var A=Math.PI/4*Math.pow(dia/1000,2);
+  return{L0:L0,dia:dia,Z:1/A,scale:scale,att:Math.exp(-0.30*L0),delay:1,
+         fwd:new Float64Array(PIPE_RING),bwd:new Float64Array(PIPE_RING),
+         arrF:0,arrB:0};
+}
+function buildPipeState(){
+  var segs=[],junctions=[];
+  function addSeg(L0,dia,scale){var sg=pipeSeg(L0,dia,scale);segs.push(sg);return sg;}
+  if(P.twoStroke){
+    CYL.forEach(function(c){
+      var chain=P.pipe.segs.map(function(sd){return addSeg(sd[0],sd[1],true);});
+      junctions.push({type:"port",cyl:c.num,fire:c.fire,ends:[{seg:chain[0],dir:-1}]});
+      for(var i=1;i<chain.length;i++)
+        junctions.push({type:"join",ends:[{seg:chain[i-1],dir:1},{seg:chain[i],dir:-1}]});
+      junctions.push({type:"open",ends:[{seg:chain[chain.length-1],dir:1}]});
+    });
+  }else{
+    var groups=P.layout==="vee"
+      ?[CYL.filter(function(c){return c.bank<0;}),CYL.filter(function(c){return c.bank>0;})]
+      :[CYL.slice()];
+    groups.forEach(function(cyls){
+      var prims=cyls.map(function(c){
+        var sg=addSeg(P.pipe.segs[0][0],P.pipe.segs[0][1],true);
+        junctions.push({type:"port",cyl:c.num,fire:c.fire,ends:[{seg:sg,dir:-1}]});
+        return sg;
+      });
+      var coll=addSeg(P.pipe.segs[1][0],P.pipe.segs[1][1],false);
+      var tail=addSeg(P.pipe.segs[2][0],P.pipe.segs[2][1],false);
+      var joinEnds=prims.map(function(sg){return{seg:sg,dir:1};});
+      joinEnds.push({seg:coll,dir:-1});
+      junctions.push({type:"join",ends:joinEnds});
+      junctions.push({type:"join",ends:[{seg:coll,dir:1},{seg:tail,dir:-1}]});
+      junctions.push({type:"open",ends:[{seg:tail,dir:1}]});
+    });
+  }
+  return{segs:segs,junctions:junctions,head:0,acc:0,theta:S.theta,
+         tailU:0,tailP:0,portP:{},steps:0};
+}
+var PIPE_LIVE=null;
+function pipeStep(st,stepDeg,prm,rpm,waveSpeed,theta){
+  st.head=(st.head+1)%PIPE_RING;
+  var i,sg;
+  var delayKey=Math.round(rpm/50)+"|"+Math.round(waveSpeed/5)+"|"
+              +Math.round(TUNE.header*100)+"|"+stepDeg;
+  var redoDelay=st.delayKey!==delayKey;
+  if(redoDelay)st.delayKey=delayKey;
+  for(i=0;i<st.segs.length;i++){
+    sg=st.segs[i];
+    if(redoDelay){
+      var L=sg.L0*(sg.scale?TUNE.header:1);
+      sg.delay=clamp(Math.round(6*rpm*L/Math.max(waveSpeed,50)/stepDeg),1,500);
+    }
+    var idx=((st.head-sg.delay)%PIPE_RING+PIPE_RING)%PIPE_RING;
+    sg.arrF=sg.fwd[idx]*sg.att;
+    sg.arrB=sg.bwd[idx]*sg.att;
+  }
+  st.tailU=0;st.tailP=0;
+  var evo=P.twoStroke?(prm.exhOpen||84):180;
+  var evLen=P.twoStroke?(360-2*evo):175;
+  for(var j=0;j<st.junctions.length;j++){
+    var jn=st.junctions[j];
+    if(jn.type==="port"){
+      var e0=jn.ends[0],aIn=e0.seg.arrB;
+      var beta=((theta-jn.fire)%P.cycleDeg+P.cycleDeg)%P.cycleDeg;
+      var rel=beta-evo,pPort,out;
+      if(rel>=0&&rel<evLen){
+        /* drive = modeled cylinder pressure at the port, bar gauge,
+           softened: linear acoustics overstates large blowdown swings */
+        var pRaw;
+        if(P.twoStroke){
+          pRaw=(pressureAt(beta,prm,jn.cyl)-P.pAtm)/100;
+        }else{
+          var pEvo=(prm.misfireCyl&&jn.cyl===prm.misfireCyl&&prm.pEvoMis!==undefined)
+            ?prm.pEvoMis:prm.pEvo;
+          pRaw=(P.pAtm*0.08+(pEvo-P.pAtm*1.08)*Math.exp(-rel/22))/100;
+        }
+        pPort=2.6*Math.tanh(pRaw/2.6);
+        out=pPort-aIn;
+      }else{
+        out=(P.twoStroke?0.70:0.62)*aIn; /* shut port/valve reflects */
+        pPort=1.6*Math.tanh((out+aIn)/1.6); /* display/trace soft limit */
+      }
+      e0.seg.fwd[st.head]=out;
+      st.portP[jn.cyl]=pPort;
+    }else if(jn.type==="open"){
+      var e1=jn.ends[0],aEnd=e1.seg.arrF;
+      var refl=-0.85*aEnd;
+      e1.seg.bwd[st.head]=refl;
+      st.tailP+=(1-0.85)*aEnd;
+      st.tailU+=(aEnd-refl)/e1.seg.Z;
+    }else{ /* join: pressure + volume-velocity continuity */
+      var num=0,den=0,k,end,a;
+      for(k=0;k<jn.ends.length;k++){
+        end=jn.ends[k];
+        a=end.dir>0?end.seg.arrF:end.seg.arrB;
+        num+=a/end.seg.Z;den+=1/end.seg.Z;
+      }
+      var p=2*num/den;
+      for(k=0;k<jn.ends.length;k++){
+        end=jn.ends[k];
+        a=end.dir>0?end.seg.arrF:end.seg.arrB;
+        if(end.dir>0)end.seg.bwd[st.head]=p-a;
+        else end.seg.fwd[st.head]=p-a;
+      }
+    }
+  }
+  st.steps++;
+  return st;
+}
+function pipeLiveWaveSpeed(){
+  return pipeWaveSpeed(273+0.82*Math.max(S.exhTemp,24));
+}
+function advancePipeLive(sweptDeg){
+  if(!PIPE_LIVE)PIPE_LIVE=buildPipeState();
+  if(S.rpm<40||sweptDeg<=0)return;
+  var stepDeg=S.rpm<2500?2.5:(S.rpm<6000?4:7);
+  if(typeof qualityIdx!=="undefined"&&qualityIdx>=2)stepDeg*=1.6;
+  if(typeof qualityIdx!=="undefined"&&qualityIdx>=3)stepDeg*=1.6;
+  if(!S.sound)stepDeg*=2; /* live line feeds telemetry/inspector then */
+  PIPE_LIVE.acc+=sweptDeg;
+  if(PIPE_LIVE.acc<stepDeg)return;
+  var prm=currentPrm(),a=pipeLiveWaveSpeed(),guard=0;
+  while(PIPE_LIVE.acc>=stepDeg&&guard<700){
+    PIPE_LIVE.acc-=stepDeg;
+    PIPE_LIVE.theta=(PIPE_LIVE.theta+stepDeg)%720;
+    pipeStep(PIPE_LIVE,stepDeg,prm,S.rpm,a,PIPE_LIVE.theta);
+    guard++;
+  }
+  if(guard>=700)PIPE_LIVE.acc=0; /* never spiral on a slow frame */
+}
+/* Offline cycle: same delay lines, 3 cycles to settle, last cycle kept.
+   Returns selected-cylinder port pressure (bar gauge) and summed
+   tailpipe volume velocity vs cycle angle. */
+var PIPE_SCRATCH=null,PIPE_SCRATCH_ID="";
+function pipeCycleSim(prm,rpm,stepDeg){
+  if(!PIPE_SCRATCH||PIPE_SCRATCH_ID!==P.id){
+    PIPE_SCRATCH=buildPipeState();PIPE_SCRATCH_ID=P.id;
+  }
+  var st=PIPE_SCRATCH;
+  st.head=0;st.delayKey="";
+  st.segs.forEach(function(sg){sg.fwd.fill(0);sg.bwd.fill(0);});
+  var a=pipeWaveSpeed(pipeGasTempK(rpm));
+  var stepsPerCycle=Math.round(P.cycleDeg/stepDeg);
+  var port=new Float64Array(stepsPerCycle),tail=new Float64Array(stepsPerCycle);
+  var selFire=CYL[S.selected-1].fire;
+  for(var i=0;i<stepsPerCycle*3;i++){
+    var theta=(i*stepDeg)%720;
+    pipeStep(st,stepDeg,prm,rpm,a,theta);
+    if(i>=stepsPerCycle*2){
+      var beta=((theta-selFire)%P.cycleDeg+P.cycleDeg)%P.cycleDeg;
+      var idx=Math.round(beta/stepDeg)%stepsPerCycle;
+      port[idx]=st.portP[S.selected]||0;
+      tail[idx]=st.tailU;
+    }
+  }
+  return{port:port,tail:tail,stepDeg:stepDeg,n:stepsPerCycle,waveSpeed:a};
+}
+function pipePathLength(){
+  var L=0;
+  P.pipe.segs.forEach(function(sd,i){
+    L+=sd[0]*((P.twoStroke||i===0)?TUNE.header:1);
+  });
+  return L;
+}
+
 /* ---- Stage 3 exhaust particles: pooled smoke + flame at the tailpipe.
    Smoke density is read from model state (cold enrichment, misfire,
    damage, knock, rich overrun); flame spawns on pop events (limiter /
@@ -1646,8 +1967,9 @@ function stepSim(dt){
   S.gulpTimer=Math.max(0,S.gulpTimer-dt);
   S.smokeDensity=smokeDensityCalc();
   updateExhaustParticles(dt,prevPop);
-  /* exhaust pulses travel faster with rpm and gas temperature */
-  var pulseSpeed=dt*(0.5+clamp(S.rpm/P.limiterRpm,0,1)*1.7)*(0.75+clamp(S.exhTemp/900,0,0.6));
+  /* exhaust pulse packets travel at the pipe wave speed a(T), shown
+     slowed ~140x so the packet is visible; slow-motion scales it too */
+  var pulseSpeed=dt*clamp(pipeLiveWaveSpeed()*S.speed/(140*pipePathLength()),0,3);
   for(var pi=exhaustPulses.length-1;pi>=0;pi--){
     exhaustPulses[pi].p+=pulseSpeed;
     if(exhaustPulses[pi].p>1)exhaustPulses.splice(pi,1);
@@ -1659,7 +1981,7 @@ function stepSim(dt){
   var dThetaEst=Math.abs(omega)*dt/DEG;
   var maxStepDeg=S.rpm<1200?3:(S.rpm<4000?4:6);
   var n=clamp(Math.ceil(dThetaEst/maxStepDeg),1,420);
-  var h=dt/n;
+  var h=dt/n,sweptTotal=0;
   for(var i=0;i<n;i++){
     updateGasParams(h);
     var prm=currentPrm();
@@ -1680,6 +2002,7 @@ function stepSim(dt){
     S.rpm=omega*60/(2*Math.PI);
     var prevTheta=S.theta;
     var dThetaRad=omega*h;
+    sweptTotal+=dThetaRad/DEG;
     S.theta=(S.theta+dThetaRad/DEG)%720;
     if(S.clutchActive&&gl.clutchTorque!==undefined){
       var v=S.launchSpeed;
@@ -1701,6 +2024,7 @@ function stepSim(dt){
     }
     if(S.mode!=="off")pushCycleWork(dThetaRad,tInd,tFric);
   }
+  if(S.mode==="running"||S.mode==="cranking")advancePipeLive(sweptTotal);
   /* state transitions */
   if(S.mode==="cranking"){
     S.crankTimer+=dt;
@@ -2180,6 +2504,7 @@ function addDynoCell(){
     }});
 }
 function buildEngine(){
+  PIPE_LIVE=buildPipeState();
   var i,c,st;
   addFloorAndShadow();
   addDynoCell();
@@ -3829,10 +4154,17 @@ function initAudio(){
     o.connect(g);g.connect(dest||shaper);o.start();
     return{o:o,g:g};
   }
-  var o1=osc("sawtooth",85,0.50);
-  var o2=osc("sawtooth",170,0.22);
-  var o3=osc("square",42.5,0.34);
-  var o4=osc("sawtooth",255,0.10);
+  var o1=osc("sawtooth",85,0.34);
+  var o2=osc("sawtooth",170,0.16);
+  var o3=osc("square",42.5,0.24);
+  var o4=osc("sawtooth",255,0.08);
+  /* Stage 5: exhaust note from the computed tailpipe pressure waveform.
+     A looping buffer of one engine cycle from the 1-D delay line,
+     rebuilt (crossfaded) when the operating point moves; playbackRate
+     tracks rpm between rebuilds. Fixed reference amplitude per engine,
+     so load/misfire dynamics in the waveform are not normalized away. */
+  var pipeGain=AC.createGain();pipeGain.gain.value=0;
+  pipeGain.connect(resonance);
   o2.o.detune.value=5;
   /* noise: exhaust + intake */
   var nbuf=AC.createBuffer(1,AC.sampleRate*1.5,AC.sampleRate);
@@ -3860,6 +4192,7 @@ function initAudio(){
   /* intake gulp on fast throttle opening (demand-rate driven) */
   var gulp=noise("bandpass",900,1.1,filter);
   AU={master:master,filter:filter,pan:pan,wet:wet,resonance:resonance,
+      pipeGain:pipeGain,pipeSrc:null,pipeSrcGain:null,pipeKey:"",pipeRpm:0,pipeBuiltAt:0,
       pulseLfo:pulseLfo,pulseDepth:pulseDepth,pulseGain:pulseGain,
       o1:o1,o2:o2,o3:o3,o4:o4,
       exhNoise:exhNoise,intNoise:intNoise,starter:starter,
@@ -3872,6 +4205,56 @@ var LISTEN={
   exhaust:{eqMul:1.25,exh:1.35,int:0.15,wet:0.14,width:0.35,gain:1.1},
   tunnel: {eqMul:0.9, exh:1.15,int:0.5, wet:0.55,width:1.0,gain:1.05}
 };
+
+var PIPE_REF_U={v12:0.0045,h2r:0.0045,rg500:0.0048};
+function pipeWaveformSamples(prm,rpm,sampleRate){
+  var sim=pipeCycleSim(prm,rpm,2.5);
+  var cycleSec=P.cycleDeg/(6*Math.max(rpm,200));
+  var N=clamp(Math.round(sampleRate*cycleSec),256,32768);
+  var out=new Float32Array(N),ref=PIPE_REF_U[P.id]||0.0045;
+  var peak=0,i;
+  for(i=0;i<N;i++){
+    var x=i/N*sim.n,i0=Math.floor(x)%sim.n,i1=(i0+1)%sim.n,f=x-Math.floor(x);
+    var u=sim.tail[i0]*(1-f)+sim.tail[i1]*f;
+    var uPrev=sim.tail[(i0-1+sim.n)%sim.n];
+    var y=Math.tanh(1.15*(u/ref)+0.35*((u-uPrev)/ref));
+    out[i]=y;
+    if(Math.abs(y)>peak)peak=Math.abs(y);
+  }
+  return{samples:out,peak:peak,cycleSec:cycleSec};
+}
+function updatePipeAudio(running,load,L){
+  if(!AC||!AU||!AU.pipeGain)return;
+  var t=AC.currentTime;
+  if(!running||!S.sound||S.rpm<280){
+    AU.pipeGain.gain.setTargetAtTime(0,t,0.06);
+    return;
+  }
+  var key=[S.engine,Math.round(S.rpm/220),Math.round(load*8),
+           Math.round(TUNE.header*50),S.misfireOn?S.misfireCyl:0,
+           S.fuelCut?1:0,Math.round(S.exhTemp/120)].join("|");
+  if(key!==AU.pipeKey&&t-AU.pipeBuiltAt>0.22){
+    AU.pipeKey=key;AU.pipeBuiltAt=t;AU.pipeRpm=S.rpm;
+    var wf=pipeWaveformSamples(currentPrm(),S.rpm,AC.sampleRate);
+    var buf=AC.createBuffer(1,wf.samples.length,AC.sampleRate);
+    buf.getChannelData(0).set(wf.samples);
+    var src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+    var g=AC.createGain();g.gain.value=0;
+    src.connect(g);g.connect(AU.pipeGain);src.start();
+    g.gain.setTargetAtTime(1,t,0.03);
+    if(AU.pipeSrc){
+      var oldSrc=AU.pipeSrc,oldGain=AU.pipeSrcGain;
+      oldGain.gain.setTargetAtTime(0,t,0.03);
+      try{oldSrc.stop(t+0.25);}catch(e){}
+    }
+    AU.pipeSrc=src;AU.pipeSrcGain=g;
+  }
+  if(AU.pipeSrc&&AU.pipeRpm>0)
+    AU.pipeSrc.playbackRate.setTargetAtTime(
+      clamp(S.rpm/AU.pipeRpm,0.55,1.8),t,0.03);
+  AU.pipeGain.gain.setTargetAtTime(
+    (0.30+0.85*load)*S.exhLevel*L.exh,t,0.05);
+}
 function updateAudio(){
   if(!AC||!AU)return;
   var t=AC.currentTime;
@@ -3889,7 +4272,7 @@ function updateAudio(){
   var misDip=1;
   if(S.misfireOn&&running){
     var mbeta=((S.theta-CYL[S.misfireCyl-1].fire)%P.cycleDeg+P.cycleDeg)%P.cycleDeg;
-    if(mbeta<70)misDip=0.45+0.55*(mbeta/70);
+    if(mbeta<70)misDip=0.72+0.28*(mbeta/70); /* pipe waveform carries the real gap */
   }
   if(AU.pan){
     var bankPan=CYL[S.flashCyl-1].bank*0.16*L.width;
@@ -3916,13 +4299,14 @@ function updateAudio(){
   if(S.fuelCut)depth*=0.4;
   AU.pulseDepth.gain.setTargetAtTime(depth*(0.5+0.5*S.exhLevel),t,0.05);
   AU.pulseGain.gain.setTargetAtTime(1-depth*0.55,t,0.05);
+  updatePipeAudio(running,load,L);
   AU.resonance.frequency.setTargetAtTime(
     P.twoStroke?clamp(f*1.9,240,1900):clamp(f*2.4,180,1500),t,0.05);
   AU.resonance.gain.setTargetAtTime((P.twoStroke?6:3)+5*load*S.exhLevel,t,0.05);
   AU.resonance.Q.setTargetAtTime(P.twoStroke?7.5:3.2,t,0.05);
   /* chamber ring: the expansion chamber sings near its tuned rpm */
   if(P.twoStroke&&running){
-    var ring=Math.exp(-Math.pow((S.rpm-P.vePeakRpm/TUNE.header)/1600,2));
+    var ring=clamp(exhaustWaveScore(S.rpm,TUNE.header)/0.5,0,1);
     AU.resonance.gain.setTargetAtTime(6+7*ring*load*S.exhLevel,t,0.05);
   }
   /* roll off the highest oscillator at speed to reduce electronic edge */
@@ -3937,7 +4321,7 @@ function updateAudio(){
   AU.exhNoise.f.frequency.setTargetAtTime(
     (P.twoStroke?620:380)+S.rpm*(P.twoStroke?0.24:0.16)+S.throttle*900,t,0.05);
   AU.exhNoise.g.gain.setTargetAtTime(
-    running?(0.10+0.5*load)*S.exhLevel*1.25*L.exh*misDip:0,t,0.05);
+    running?(0.10+0.5*load)*S.exhLevel*0.8*L.exh*misDip:0,t,0.05);
   AU.intNoise.g.gain.setTargetAtTime(
     running?0.16*S.throttle*clamp(S.rpm/(P.limiterRpm*0.7),0,1)*S.intLevel*1.8*L.int:0,t,0.05);
   /* supercharger whine pitched by impeller speed, level by boost */
@@ -4181,12 +4565,13 @@ $("csvBtn").addEventListener("click",function(){
   var lines=["# Engine Lab ("+P.name+") cycle export · rpm "+Math.round(S.rpm)+
              " · gear "+GEARS[S.gear].name+" · faults: "+(faultSummary()||"none")+
              " · tune: "+tuneSummary()+" · damage "+Math.round(S.damage)+"%",
-             "crank_angle_deg,cycle_angle_deg,cylinder,pressure_bar,indicated_torque_nm"];
+             "crank_angle_deg,cycle_angle_deg,cylinder,pressure_bar,indicated_torque_nm,pipe_port_bar_gauge"];
   for(var i=0;i<sweep.n;i++){
     var beta=i*sweep.stepDeg;
     var theta=(beta+sel.fire)%P.cycleDeg;
     lines.push(theta.toFixed(1)+","+beta.toFixed(1)+","+S.selected+","+
-               sweep.press[i].toFixed(3)+","+sweep.torque[i].toFixed(2));
+               sweep.press[i].toFixed(3)+","+sweep.torque[i].toFixed(2)+","+
+               sweep.pipe[i].toFixed(3));
   }
   var blob=new Blob([lines.join("\n")+"\n"],{type:"text/csv"});
   var url=URL.createObjectURL(blob);
@@ -4319,7 +4704,8 @@ var TUNE_UI=[
  {key:"octane",label:"Fuel octane",stock:"stock 98 RON",min:91,max:102,step:1,
   fmt:function(v){return v+" RON"+(v===98?" stock":"");}},
  {key:"header",label:"Header primary length",stock:"stock ×1.00",min:0.8,max:1.25,step:0.01,
-  fmt:function(v){return "×"+v.toFixed(2)+(v===1?" stock":"");}},
+  fmt:function(v){return "×"+v.toFixed(2)+(v===1?" stock":"")+
+    " · tuned ≈"+pipeResonanceRpm(v).toLocaleString("en-US")+" rpm";}},
  {key:"flywheel",label:"Flywheel inertia",stock:"stock ×1.00",min:0.6,max:1.4,step:0.05,
   fmt:function(v){return "×"+v.toFixed(2)+(v===1?" stock":"");}},
  {key:"pulley",label:"Supercharger pulley",stock:"stock ×1.00 · H2R",min:0.85,max:1.18,step:0.01,h2r:true,
@@ -5400,8 +5786,12 @@ function inspectLiveText(id){
     Math.round(S.throttle*100)+"%"+(P.supercharged?"<br>boost "+S.boostBar.toFixed(2)+" bar · charge "+
     Math.round(S.chargeTempC)+" °C":"")+(S.intakeLeak>0&&!(typeof CH!=="undefined"&&CH.hideFault)?"<br>leak "+Math.round(S.intakeLeak*100)+
     (P.supercharged?"% boost leak":"% unmetered air"):"");
-  if(id==="exhaust")return "exhaust temp "+Math.round(S.exhTemp)+" °C<br>pulses in flight: "+
-    exhaustPulses.length+" · firing every "+(P.cycleDeg/P.cylCount)+"°";
+  if(id==="exhaust")return "exhaust temp "+Math.round(S.exhTemp)+" °C · wave a "+
+    Math.round(pipeLiveWaveSpeed())+" m/s<br>pipe tuned ≈"+
+    pipeResonanceRpm(TUNE.header).toLocaleString("en-US")+" rpm · path "+
+    pipePathLength().toFixed(2)+" m · port cyl "+S.selected+" "+
+    (PIPE_LIVE&&PIPE_LIVE.portP[S.selected]!==undefined
+      ?PIPE_LIVE.portP[S.selected].toFixed(2):"—")+" bar g";
   if(id==="chamber")return "chamber temp "+Math.round(S.exhTemp)+" °C · tuned ≈"+
     Math.round(P.vePeakRpm/TUNE.header).toLocaleString("en-US")+" rpm<br>scavenging factor "+
     volumetricEff(S.rpm).toFixed(2)+" · smoke density "+S.smokeDensity.toFixed(2);
@@ -5587,7 +5977,7 @@ function switchEngine(id){
   /* tune disclosure appended in modelNote assignment below */
   $("engineSub").textContent=P.sub;
   $("specLine").innerHTML=P.spec;
-  $("modelNote").innerHTML=P.modelNote+TUNE_NOTE+FEEL_NOTE+(P.twoStroke?RG_TUNE_NOTE:"");
+  $("modelNote").innerHTML=P.modelNote+TUNE_NOTE+PIPE_NOTE+FEEL_NOTE+(P.twoStroke?RG_TUNE_NOTE:"");
   $("gl").setAttribute("aria-label",P.layout==="square"
     ?"Interactive 3D cutaway of a square-four two-stroke motorcycle engine with four expansion chambers"
     :P.layout==="inline"
@@ -5828,7 +6218,7 @@ function drawGauge(){
    2.5° while paused/slow for inspection, 5° normally, 10° when the
    adaptive quality has stepped down. It never feeds telemetry — mean
    torque/IMEP/BMEP come from the rolling work window in stepSim. */
-var sweep={press:new Float64Array(289),torque:new Float64Array(289),
+var sweep={press:new Float64Array(289),torque:new Float64Array(289),pipe:new Float64Array(289),
            n:0,stepDeg:5,tMean:0,tMin:0,tMax:0,pMax:0,key:"",recomputes:0};
 function sweepStepDeg(){
   if(S.paused||S.speed<=0.1)return 2.5;
@@ -5863,6 +6253,16 @@ function refreshSweeps(force){
     if(tq>sweep.tMax)sweep.tMax=tq;
   }
   sweep.tMean=sum/sweep.n;
+  /* pipe port-pressure trace from the same delay-line model (offline
+     cycle at the current operating point; coarse step, key-cached) */
+  if(S.mode==="off"){sweep.pipe.fill(0);}
+  else{
+    var ps=pipeCycleSim(prm,Math.max(S.rpm,500),5);
+    for(var pi2=0;pi2<sweep.n;pi2++){
+      var idx2=Math.round(pi2*step/5)%ps.n;
+      sweep.pipe[pi2]=ps.port[idx2];
+    }
+  }
   return true;
 }
 function drawChart(){
@@ -5938,6 +6338,19 @@ function drawChart(){
       ci?g.lineTo(cx2,cy2):g.moveTo(cx2,cy2);
     }
     g.stroke();g.setLineDash([]);
+  }
+  /* pipe port pressure (bar gauge, -1.5..+3 mapped to plot height) */
+  if(S.mode!=="off"){
+    g.strokeStyle="rgba(63,167,160,0.9)";g.lineWidth=1.8;g.setLineDash([2,3]);
+    g.beginPath();
+    for(ci=0;ci<sweep.n;ci++){
+      var pv=clamp(sweep.pipe[ci],-1.5,3);
+      cx2=X(ci*sweep.stepDeg);cy2=B-(B-T)*(pv+1.5)/4.5;
+      ci?g.lineTo(cx2,cy2):g.moveTo(cx2,cy2);
+    }
+    g.stroke();g.setLineDash([]);
+    g.strokeStyle="rgba(63,167,160,0.25)";g.lineWidth=1;
+    g.beginPath();g.moveTo(L,B-(B-T)*1.5/4.5);g.lineTo(Rr,B-(B-T)*1.5/4.5);g.stroke();
   }
   /* live markers */
   var selState=cylState[S.selected-1];
@@ -6044,6 +6457,8 @@ function updateTelemetry(){
   $("tSpeed").innerHTML=fmt(S.roadKmh)+"<small> km/h</small>";
   $("tOil").innerHTML=fmt(S.oilTemp)+"<small> °C</small>";
   $("tIdle").innerHTML=fmt(idleTargetRpm())+"<small> rpm</small>";
+  $("tWave").innerHTML=fmt(pipeLiveWaveSpeed())+"<small> m/s</small>";
+  $("tTuned").innerHTML=fmt(pipeResonanceRpm(TUNE.header))+"<small> rpm</small>";
   if(P.supercharged){
     $("tBoost").innerHTML=S.boostBar.toFixed(2)+"<small> bar</small>";
     $("tImpeller").innerHTML=Math.round(S.impellerRpm/1000)+"<small>k rpm</small>";
@@ -6085,6 +6500,7 @@ function updateTelemetry(){
     " · chart table "+sweep.n+" pts @"+sweep.stepDeg+"° (cached)"+
     " · particles "+(smokeParticles.length+flameParticles.length)+"/"+
     particleCapForQuality(qualityIdx)+" · cell "+(S.showCell?"on":"off")+
+    " · 1-D pipe "+(PIPE_LIVE?PIPE_LIVE.steps:0)+" steps"+
     (P.supercharged?" · plenum "+fmt(plenumPressure(S.rpm))+" kPa abs":"");
   var badge=$("stateBadge");
   var label={off:"ENGINE OFF",cranking:"CRANKING",running:"RUNNING",stopping:"STOPPING"}[S.mode];
@@ -6260,7 +6676,7 @@ function selfTests(){
       var s1=evalPreset("stage1"),tr=evalPreset("track");
       resetTuneStock();
       if(id==="v12")setTune({cam:-6,comp:1.5,spark:8,octane:95,header:0.88});
-      else if(id==="rg500")setTune({cam:9,comp:1.2,spark:8,octane:95,header:0.88});
+      else if(id==="rg500")setTune({cam:9,comp:1.2,spark:8,octane:95,header:0.97});
       else setTune({cam:-4,comp:0.8,spark:8,octane:95,header:0.92,pulley:1.15,intercooler:0.3});
       var abEv=dynoEvalChallenge(),ab=scoreDyno(abEv,cfg,cfg.power);
       var ok=!s1.res.pass&&tr.res.pass&&!ab.pass&&!ab.gates.knock
@@ -6392,6 +6808,55 @@ function selfTests(){
     lines.push((cardOk?"✓":"✗ FAILED")+" build card: RG500 card "+card.peakP+" "+card.unit+
       " round-trips, tamper rejected · RG500 score code verifies · daily rotates all 3 engines");
   })();
+
+  /* Stage 5 invariants: 1-D pipe acoustics — reflection signs, wave
+     speed vs temperature, resonance rpm inverse in header length,
+     header torque trade-off direction, tailpipe waveform stats. */
+  (function pipeTests(){
+    var rExp=pipeReflection(42*42,76*76),rCon=pipeReflection(96*96,34*34);
+    var aCold=pipeWaveSpeed(293),aHot=pipeWaveSpeed(920);
+    var signOk=rExp<0&&rCon>0&&aHot>aCold*1.6&&aHot>560&&aHot<630;
+    lines.push((signOk?"✓":"✗ FAILED")+" pipe reflections: expansion R "+
+      rExp.toFixed(2)+" (rarefaction) · contraction R +"+rCon.toFixed(2)+
+      " (plugging) · wave speed "+Math.round(aCold)+" m/s @20°C → "+
+      Math.round(aHot)+" m/s @647°C gas");
+    var savedTune5=tuneToArray(),savedDmg5=S.damage,savedSel=S.selected;
+    S.damage=0;S.selected=1;
+    ["v12","h2r","rg500"].forEach(function(id){
+      applyEngineParams(id);
+      var r08=pipeResonanceRpm(0.8),r10=pipeResonanceRpm(1),r125=pipeResonanceRpm(1.25);
+      var invOk=r08>r10&&r10>r125;
+      lines.push((invOk?"✓":"✗ FAILED")+" pipe resonance "+id+": header ×0.8/×1/×1.25 tuned "+
+        r08.toLocaleString("en-US")+"/"+r10.toLocaleString("en-US")+"/"+
+        r125.toLocaleString("en-US")+" rpm (inverse in length)");
+    });
+    function brakeT(id,rpm,header){
+      applyEngineParams(id);resetTuneStock();setTune({header:header});
+      var prm=steadyPrm(rpm,1);
+      return meanIndicatedTorque(prm)-frictionTorque(rpm)-scTorque(rpm,1);
+    }
+    var vTop=brakeT("v12",8500,0.8)>brakeT("v12",8500,1)
+             &&brakeT("v12",8500,1)>brakeT("v12",8500,1.25);
+    var vMid=brakeT("v12",5500,1.25)>brakeT("v12",5500,1)
+             &&brakeT("v12",5500,1)>brakeT("v12",5500,0.8);
+    var rgBand=brakeT("rg500",9500,1)>brakeT("rg500",9500,0.8)
+             &&brakeT("rg500",7500,1.25)>brakeT("rg500",7500,1);
+    lines.push((vTop&&vMid&&rgBand?"✓":"✗ FAILED")+" header trade-off: V12 short header wins @8,500 ("+
+      Math.round(brakeT("v12",8500,0.8))+" vs "+Math.round(brakeT("v12",8500,1.25))+
+      " Nm), long wins @5,500 ("+Math.round(brakeT("v12",5500,1.25))+" vs "+
+      Math.round(brakeT("v12",5500,0.8))+") · RG500 chamber length moves the band");
+    /* tailpipe waveform: bounded, misfire removes energy */
+    applyEngineParams("v12");resetTuneStock();
+    var wfH=pipeWaveformSamples(steadyPrm(3000,1),3000,48000);
+    var wfM=pipeWaveformSamples(steadyPrm(3000,1,{misfireCyl:5}),3000,48000);
+    function rms(w){var a=0;for(var i=0;i<w.samples.length;i++)a+=w.samples[i]*w.samples[i];
+      return Math.sqrt(a/w.samples.length);}
+    var waveOk=wfH.peak<0.95&&wfM.peak<0.95&&rms(wfM)<rms(wfH)*0.98;
+    lines.push((waveOk?"✓":"✗ FAILED")+" tailpipe waveform @3,000: peak "+
+      wfH.peak.toFixed(2)+" (no clipping) · misfire cyl 5 RMS "+
+      rms(wfH).toFixed(3)+" → "+rms(wfM).toFixed(3)+" (gap in the pipe, not just the mix)");
+    tuneFromArray(savedTune5);S.damage=savedDmg5;S.selected=savedSel;
+  })();
   applyEngineParams(current);
   $("selfTest").innerHTML=lines.join("<br>");
   if(window.console)console.info("[Engine Lab self-test]\n"+lines.join("\n"));
@@ -6477,7 +6942,7 @@ if(!glOk)gl=null;
 if(window.innerWidth>900){
   ["grpRun","grpView","grpSound"].forEach(function(id){$(id).open=true;});
 }
-$("modelNote").innerHTML=P.modelNote+TUNE_NOTE+FEEL_NOTE;
+$("modelNote").innerHTML=P.modelNote+TUNE_NOTE+PIPE_NOTE+FEEL_NOTE;
 syncTuneUI();
 if(typeof syncGarageUI==="function")syncGarageUI();
 applySetupFromHash();

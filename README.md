@@ -108,6 +108,12 @@ sound is driven by the same simulation state, for both engines:
   H2R the same fault costs about 24%. On the H2R an intake leak becomes
   a boost leak. Freeze the healthy curves first with **Freeze A** and watch
   the faulty ones diverge, with Δ torque and Δ IMEP readouts.
+- **Pipe acoustics** — exhaust and intake are 1-D wave paths: blowdown
+  pulses travel at the temperature-dependent speed of sound, reflect at
+  area changes, and the returning wave's arrival against crank angle sets
+  scavenging. Header length is physical pipe length, so the tuned rpm
+  moves inversely with it, and the exhaust sound is synthesized from the
+  computed tailpipe pressure waveform itself.
 - **Driving it** — a spring-return throttle pedal (multi-touch, so you can
   shift while holding it), keyboard and gamepad input, upshift ignition
   cut with an exhaust pop, downshift auto-blip matched to the gear ratios,
