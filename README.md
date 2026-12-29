@@ -178,3 +178,9 @@ Next candidates:
 - Further engines on the same core, for side-by-side comparison
 - More faults: valve timing, overheating, fuel quality
 - A fuller vehicle model, and eventually the car around the V12
+
+## License
+
+[MIT](LICENSE) © 2026 brgomd. Use it, learn from it, build on it — keep
+the copyright notice. Engine and model names belong to their respective
+manufacturers; this project is not affiliated with them.
