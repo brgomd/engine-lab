@@ -1,8 +1,9 @@
 # Engine Lab
 
-Two working engine models that run entirely in your browser: the
-Lamborghini Aventador SVJ's 6.5-litre L539 V12 and the supercharged
-Kawasaki Ninja H2R inline-four. Switch between them at the top of the page.
+Three working engine models that run entirely in your browser: the
+Lamborghini Aventador SVJ's 6.5-litre L539 V12, the supercharged
+Kawasaki Ninja H2R inline-four and the two-stroke Suzuki RG500 Gamma
+square-four. Switch between them at the top of the page.
 
 One HTML file. No downloads, no libraries, no 3D model files, no textures
 and no sound samples — the geometry, the physics and the exhaust notes are
@@ -46,6 +47,23 @@ supercharger's drive power — roughly 40 kW at full speed — is drawn from
 the crank. Peak cylinder pressure reaches about 114 bar, against the
 V12's 78 bar. The factory's 326 hp ram-air figure is not modelled; the
 310 hp static figure is the calibration target.
+
+### Suzuki RG500 Gamma — two-stroke square-four
+
+| | |
+| --- | --- |
+| Layout | Square-four two-stroke, twin counter-rotating crankshafts, rotary disc valves |
+| Bore × stroke | 56.0 mm × 50.6 mm |
+| Displacement | 498 cc |
+| Firing | Every 90° of crank angle (power stroke each revolution) |
+| Factory reference | ≈95 PS @ 9,500 rpm |
+| This model | 94 hp @ 9,500 rpm |
+
+A real two-stroke cycle, not a reskinned four-stroke: port timing, crankcase
+scavenging and expansion-chamber resonance produce the famous narrow
+powerband — 31 Nm at 5,000 rpm, 70 Nm at 9,500, falling away by 10,500.
+Premix smoke, plug fouling at sustained low rpm and lean-seizure damage are
+part of the model.
 
 ## What is actually simulated
 
