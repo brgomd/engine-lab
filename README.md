@@ -84,7 +84,12 @@ sound is driven by the same simulation state, for both engines:
   cycle-mean torque, IMEP and BMEP derived from the simulated work — not
   from a lookup table.
 - **Engine behaviour:** starter cranking, governed idle, fuel-cut limiter,
-  gears with vehicle load, and temperature-driven cold-start idle.
+  gears with vehicle load, and temperature-driven cold-start idle. Rev
+  response is modelled, not animated: rotating inertia (0.28 kg·m² on the
+  V12), an ECU free-rev torque trim in neutral (spark retard, as the real
+  car does with no load), and a progressive pedal map — a full-throttle
+  free rev from idle to the limiter takes about a second, and lift-off
+  falls back under engine braking.
 
 ## Things to try
 
@@ -98,7 +103,7 @@ sound is driven by the same simulation state, for both engines:
 - **Drag** — a full 402 m quarter mile against a deterministic ghost
   (stock, track, your best run, or a friend's build code simulated from
   its tune): burnout, christmas tree, reaction time, splits and trap
-  speed. Stock model ETs: V12 10.33 s, H2R 9.65 s, RG500 11.60 s.
+  speed. Stock model ETs: V12 10.37 s, H2R 9.65 s, RG500 11.60 s.
 - **Challenges** — Dyno King (hit 800 CV / 360 hp inside knock, exhaust
   temperature and damage gates), Fault Diagnosis (a hidden fault you find
   by ear, chart and firing ring while the Fault Lab is locked away), Launch

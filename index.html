@@ -109,6 +109,19 @@
   .btn:disabled{opacity:.38;cursor:default;transform:none}
   #startBtn{background:#1d3320;border-color:#35603d;color:#a9dfb2;font-weight:700;letter-spacing:.03em;min-width:104px}
   #startBtn.running{background:#3a1d1d;border-color:#6e3535;color:#f0b3b3}
+  /* first action unmistakable: while the engine is off the Start button
+     is larger, brighter and gently pulses; it stops the moment it runs */
+  #startBtn.ready{min-width:132px;height:48px;font-size:14.5px;background:#26512e;
+    border-color:#4d8a58;color:#c9f2d2;animation:startPulse 1.6s ease-in-out infinite}
+  @keyframes startPulse{0%,100%{box-shadow:0 0 0 0 rgba(95,190,115,.0)}
+    50%{box-shadow:0 0 0 5px rgba(95,190,115,.22)}}
+  /* one-line next-step hint, state-driven, visible on phone too */
+  #nextStep{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;
+    max-width:min(92%,560px);text-align:center;color:#d9e2ea;font-size:12.5px;font-weight:600;
+    background:rgba(13,16,19,.72);border:1px solid rgba(255,255,255,.10);
+    border-radius:999px;padding:5px 14px;pointer-events:none;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  #nextStep b{color:#f2c66d}
   /* Stage 3 game feel: spring pedal, gear flash, feel group */
   #pedal{position:relative;width:82px;height:88px;flex:none;border:1px solid #7a5c1c;
     border-radius:6px;background:linear-gradient(180deg,#241b0c,#171208);cursor:pointer;
@@ -341,6 +354,8 @@
     .miniSlider input[type=range]{width:44px}
     #volSlider{display:none}
     #pedal{width:74px;height:80px;margin-left:auto}
+    #nextStep{font-size:11.5px;top:auto;bottom:8px;padding:4px 10px}
+    #startBtn.ready{min-width:118px;height:44px}
     #gearIndicator{font-size:17px;min-width:38px}
     #viewHint{display:none}
     #firingRing{width:104px;height:104px}
@@ -349,7 +364,8 @@
     .faultRow label{flex-basis:92px}
     details.ctlGroup[open]{flex:1 1 100%}
   }
-  @media (prefers-reduced-motion:reduce){ .btn:active{transform:none} }
+  @media (prefers-reduced-motion:reduce){ .btn:active{transform:none}
+    #startBtn.ready{animation:none} }
 </style>
 </head>
 <body>
@@ -369,6 +385,7 @@
   <canvas id="gl" aria-label="Interactive 3D cutaway of a 60 degree V12 engine"></canvas>
   <div id="errBox" role="alert"></div>
   <div id="stateBadge">ENGINE OFF</div>
+  <div id="nextStep" role="status">Press <b>▶ Start engine</b> below</div>
   <div id="gearIndicator" aria-label="Current gear">N<small>GEAR</small></div>
   <div id="viewHint">Drag to orbit · pinch / scroll to zoom · click a component to inspect · pedal / <b>W</b> / <b>Space</b> throttle · <b>↑</b><b>↓</b> shift</div>
   <div id="achToast" role="status"></div>
@@ -525,7 +542,7 @@
   </div>
   <div id="pedal" role="slider" aria-label="Throttle pedal — press and drag, spring return" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
     <div id="pedalFill"></div>
-    <div id="pedalLabel">PEDAL<small id="pedalPct">0%</small></div>
+    <div id="pedalLabel">THROTTLE<small id="pedalPct">pedal · hold · 0%</small></div>
   </div>
   <details class="ctlGroup" id="grpTune"><summary>Tune Lab</summary><div class="ctlBody tuneBody">
     <div class="tunePresets" role="group" aria-label="Tune presets">
@@ -679,7 +696,7 @@ v12:{
   spec:"<b>60° V12</b> · 6,498 cc · bore 95.0 × stroke 76.4 mm · CR 11.8:1 · 720 Nm @ 6,750 · 770 CV @ 8,500",
   layout:"vee",cycleDeg:720,revsPerCycle:2,powerUnit:"CV",unitConv:1,egtDamage:980,cylCount:12,bore:95.0,stroke:76.4,rod:140.0,spacing:107.0,
   compression:11.8,bankHalf:30,idleRpm:850,limiterRpm:8500,limiterBand:220,shiftCut:0.09,popInterval:0.22,pAtm:101.3,
-  inertia:0.22,firingOrder:[1,12,4,9,2,11,6,7,3,10,5,8],
+  inertia:0.28,freeRev:{retard:35,cap:0.55},firingOrder:[1,12,4,9,2,11,6,7,3,10,5,8],
   supercharged:false,maxBoostPR:1,impellerRatio:0,
   dpCoeff:10200,dpRef:9000,pressRef:8000,sparkBase:14,sparkGain:16,sparkRpmRef:7000,
   burnBase:48,burnDrop:10,vePeakRpm:6650,veWidth:2850,veBase:0.855,veAmp:0.16,veDrop:0.035,veDropStart:0.93,
@@ -708,7 +725,7 @@ h2r:{
   spec:"<b>Supercharged inline-four</b> · 998 cc · bore 76.0 × stroke 55.0 mm · CR 8.3:1 · 165 Nm @ 12,500 · 310 hp @ 14,000 · boost ≈2.4× atm",
   layout:"inline",cycleDeg:720,revsPerCycle:2,powerUnit:"hp",unitConv:0.7355/0.7457,egtDamage:980,cylCount:4,bore:76.0,stroke:55.0,rod:105.0,spacing:92.0,
   compression:8.3,bankHalf:0,idleRpm:1200,limiterRpm:14000,limiterBand:300,shiftCut:0.055,popInterval:0.11,pAtm:101.3,
-  inertia:0.045,firingOrder:[1,3,4,2],
+  inertia:0.045,freeRev:{retard:16,cap:0.82},firingOrder:[1,3,4,2],
   supercharged:true,maxBoostPR:2.4,impellerRatio:9.2,compEff:0.72,scPowerKw:40,
   dpCoeff:7450,dpRef:16000,pressRef:16000,sparkBase:10,sparkGain:18,sparkRpmRef:12000,
   burnBase:44,burnDrop:12,vePeakRpm:12000,veWidth:3900,veBase:0.86,veAmp:0.15,veDrop:0.075,veDropStart:0.90,
@@ -741,7 +758,7 @@ rg500:{
   layout:"square",twoStroke:true,cycleDeg:360,revsPerCycle:1,powerUnit:"hp",unitConv:0.7355/0.7457,egtDamage:740,
   cylCount:4,bore:56.0,stroke:50.6,rod:100.0,spacing:92.0,
   compression:7.0,bankHalf:0,idleRpm:1500,limiterRpm:10500,limiterBand:260,shiftCut:0.07,popInterval:0.08,pAtm:101.3,
-  inertia:0.035,firingOrder:[1,3,2,4],
+  inertia:0.035,freeRev:{retard:0,cap:1},firingOrder:[1,3,2,4],
   supercharged:false,maxBoostPR:1,impellerRatio:0,
   dpCoeff:4250,dpRef:4700,pressRef:4700,sparkBase:17,sparkGain:6,sparkRpmRef:9500,
   burnBase:40,burnDrop:10,vePeakRpm:9200,veWidth:1500,veBase:0.5,veAmp:0.5,veDrop:0,veDropStart:0.95,
@@ -881,8 +898,17 @@ function knockDpFactor(intensity){
 /* Steady exhaust-temperature estimate mirroring the live lag target,
    for dyno readout and tests. Stock tune = previous formula. */
 var FEEL_NOTE=" <b>Game feel</b> (all model-driven): pedal travel curve "+
-  "(demand = travel^1.15) with spring return; keyboard/gamepad share the "+
-  "same demand. Upshifts conserve road speed and cut fuel/ignition "+
+  "(demand = 0.10 + 0.90·travel^1.6 above the idle plate floor, so small "+
+  "travel is gentle) with spring return; "+
+  "keyboard/gamepad share the same demand. In neutral the ECU applies a "+
+  "<b>free-rev torque trim</b> — spark retard up to 35° (V12) / 16° (H2R) "+
+  "plus a plate-demand cap, scaled by demand and rpm above idle — so revs "+
+  "climb heavy and controlled with no load, as in the real car; in gear, "+
+  "on the dyno and at launch the trim is exactly zero, and the carbureted "+
+  "RG500 has none. V12 rotating inertia is <b>0.28 kg·m²</b> (crank, "+
+  "flywheel and clutch, assumed); the flywheel knob scales it. The idle "+
+  "governor adds air under small pedal demand, so a light pedal holds "+
+  "idle instead of stalling. Upshifts conserve road speed and cut fuel/ignition "+
   "(V12 90 ms ISR, H2R 55 ms quickshifter) with an exhaust pop; downshifts "+
   "auto-blip clutch-in to the ratio-matched rpm. Limiter bands: V12 220 rpm, "+
   "H2R 300 rpm, RG500 260 rpm (ignition-cut stutter). Exhaust smoke density follows cold enrichment, misfire, "+
@@ -1454,7 +1480,7 @@ var S={
   rpm:0, throttle:0, throttleTarget:0, sliderThrottle:0, holdThrottle:false,
   gear:0, paused:false, speed:1,
   pInt:101.3, spark:14, burnDur:48, dpMax:0, fuelCut:false,
-  idleI:0.06, catchFactor:0,
+  idleI:0.06, catchFactor:0, freeRevRetard:0,
   tIndMean:0, tIndInst:0, tFric:0, tFricMean:0, tLoad:0, roadKmh:0,
   imepBar:0, bmepBar:0, cycleAngleDeg:0,
   exhTemp:24, coolTemp:24, oilTemp:24,
@@ -1577,7 +1603,15 @@ function gearLoadAndInertia(){
 /* ---- Stage 3 input model: pedal travel curve, spring return, one
    manual demand shared by pedal / keyboard / gamepad / fine slider.
    Scenario and blip demands layer on top; nothing fights. ---- */
-function pedalCurve(travel){return Math.pow(clamp(travel,0,1),1.15);}
+/* Pedal demand is a torque request, not raw plate fraction: idle
+   already needs ≈14% plate, so demand maps above that floor with a
+   gentle travel^1.6 rise — 20% travel asks for a mild rev, not a snap,
+   and full travel is still exactly full demand. */
+function pedalCurve(travel){
+  travel=clamp(travel,0,1);
+  if(travel<=0.005)return 0;
+  return 0.10*smoothstep(0.005,0.09,travel)+0.90*Math.pow(travel,1.6);
+}
 function springStep(v,target,dt,tau){
   return v+(target-v)*(1-Math.exp(-dt/Math.max(tau,1e-4)));
 }
@@ -1619,15 +1653,37 @@ function updateGasParams(dt){
     demand=Math.max(demand,clamp(0.06+(S.blipTarget-S.rpm)/1900,0,1));
   }
   S.throttleTarget=manual;
-  if(S.mode==="running"&&demand<0.02&&S.gear===0){
+  if(S.mode==="running"&&demand<0.40&&S.gear===0){
+    /* Idle governor adds air on top of small pedal demand (as the real
+       ECU does), so a light pedal holds idle instead of stalling the
+       engine; the integrator only winds near the idle target. */
     var err=(idleTargetRpm()-S.rpm)/idleTargetRpm();
-    S.idleI=clamp(S.idleI+err*dt*0.35,0,0.30);
+    if(S.rpm<idleTargetRpm()+250)
+      S.idleI=clamp(S.idleI+err*dt*0.35,0,0.30);
+    else S.idleI+=(0.06-S.idleI)*(1-Math.exp(-dt/1.2));
     demand=Math.max(demand,clamp(0.04+err*0.22+S.idleI,0,0.32));
   }else if(S.mode==="running"&&demand<0.02){
     demand=0.015; /* closed-throttle engine braking in gear */
   }
   if(S.mode==="cranking")demand=Math.max(demand,S.coolTemp<40?0.22:0.13); /* start throttle, more when cold */
   if(S.mode==="off"||S.mode==="stopping")demand=0;
+  /* ECU free-rev torque trim (neutral, clutch in): with no load the
+     real ECU retards spark hard and caps plate demand so revs climb
+     controlled and heavy instead of snapping to the limiter. Scales
+     with demand and rpm above idle, so tip-in still barks; in gear,
+     on the dyno and at launch it is exactly zero. RG500 (carbs, no
+     ECU) has no trim. Disclosed in the Model panel. */
+  S.freeRevRetard=0;
+  var fr=P.freeRev;
+  if(fr&&fr.retard>0&&S.mode==="running"&&S.gear===0&&!S.clutchActive
+     &&S.blipTimer<=0&&demand>0.02){
+    var tf=smoothstep(0.12,0.85,demand)
+          *smoothstep(idleTargetRpm()+120,idleTargetRpm()+1100,S.rpm);
+    if(tf>0){
+      demand*=1-(1-fr.cap)*tf;
+      S.freeRevRetard=fr.retard*tf;
+    }
+  }
   var rate=demand>S.throttle?7:11;                 /* throttle plate slew /s */
   S.throttle+=clamp(demand-S.throttle,-rate*dt,rate*dt);
   S.throttle=clamp(S.throttle,0,1);
@@ -1646,7 +1702,7 @@ function updateGasParams(dt){
   var tau=clamp(0.17-0.09*S.throttle-0.05*clamp(S.rpm/P.limiterRpm,0,1),0.045,0.18);
   S.pInt+=(pTarget-S.pInt)*(1-Math.exp(-dt/tau));
   S.spark=P.sparkBase+P.sparkGain*Math.min(S.rpm/P.sparkRpmRef,1)-4*S.throttle
-          +TUNE.spark-S.sparkRetard-S.knockPull;
+          +TUNE.spark-S.sparkRetard-S.knockPull-S.freeRevRetard;
   S.burnDur=P.burnBase-P.burnDrop*Math.min(S.rpm/P.limiterRpm,1);
   S.impellerRpm=P.supercharged?S.rpm*P.impellerRatio*TUNE.pulley:0;
   S.boostBar=Math.max(0,(S.pInt-P.pAtm)/100);
@@ -1684,7 +1740,7 @@ function updateGasParams(dt){
      knock with a first-order lag, so severe tunes keep knocking at the
      pull cap instead of being silently fixed */
   if(fuel>0&&S.mode==="running"){
-    var kNow=knockAt(S.rpm,S.pInt,TUNE.spark-S.sparkRetard-S.knockPull);
+    var kNow=knockAt(S.rpm,S.pInt,TUNE.spark-S.sparkRetard-S.freeRevRetard-S.knockPull);
     S.knock=kNow.intensity*clamp(fuel,0,1);
     var pullTarget=clamp(S.knock*10,0,12);
     S.knockPull+=(pullTarget-S.knockPull)*(1-Math.exp(-dt/0.35));
@@ -2194,6 +2250,7 @@ function stepSim(dt){
         +S.knock*55-(S.misfireOn?40:0)+S.intakeLeak*95*S.throttle /* lean = hot piston */
       : 320+560*loadF*Math.pow(clamp(S.rpm/P.limiterRpm,0,1),0.45)+90*S.throttle
       +S.sparkRetard*11                       /* late burn → hotter exhaust */
+      +S.freeRevRetard*2.2                    /* neutral trim retard heats exhaust */
       -TUNE.spark*6-TUNE.comp*18-(TUNE.header-1)*40
       +S.knock*70                             /* knock → hot, violent burn */
       -(P.supercharged?TUNE.intercooler*25:0)
@@ -4508,7 +4565,14 @@ function updatePipeAudio(running,load,L){
     AU.pipeSrc.playbackRate.setTargetAtTime(
       clamp(S.rpm/AU.pipeRpm,0.55,1.8),t,0.03);
   AU.pipeGain.gain.setTargetAtTime(
-    (0.30+0.85*load)*S.exhLevel*L.exh,t,0.05);
+    (0.42+0.73*load)*S.exhLevel*L.exh,t,0.05);
+}
+/* Master gain law: idle floor raised so a started engine is clearly
+   audible with no throttle (load≈0.1, plate≈0.14 at V12 idle); the
+   load slope is reduced by the same amount, so WOT gain is unchanged
+   and nothing clips harder than before. */
+function audioMasterGain(load,throttle){
+  return 0.20+0.24*load+0.16*throttle;
 }
 function updateAudio(){
   if(!AC||!AU)return;
@@ -4536,7 +4600,7 @@ function updateAudio(){
   AU.wet.gain.setTargetAtTime(L.wet,t,0.1);
   var gain=0;
   if(running&&S.sound){
-    gain=(0.10+0.34*load+0.16*S.throttle)*S.volume*slowFade*L.gain*misDip;
+    gain=audioMasterGain(load,S.throttle)*S.volume*slowFade*L.gain*misDip;
     if(S.popTimer>0)gain*=1+1.6*S.popLevel*clamp(S.popTimer/0.3,0,1);
     if(S.fuelCut)gain*=(P.twoStroke?0.10:(P.layout==="inline"?0.34:0.20));
     /* RG500 limiter is an ignition-cut stutter: near-silence between
@@ -4548,7 +4612,7 @@ function updateAudio(){
   /* pulse modulation locked to firing frequency; depth eases off at
      high rpm where individual pulses merge, and under fuel cut */
   AU.pulseLfo.frequency.setTargetAtTime(f,t,0.02);
-  var depth=running?clamp(0.30-0.16*clamp(S.rpm/P.limiterRpm,0,1),0.10,0.30):0;
+  var depth=running?clamp(0.34-0.20*clamp(S.rpm/P.limiterRpm,0,1),0.10,0.34):0;
   if(P.twoStroke)depth=running?clamp(0.46-0.20*clamp(S.rpm/P.limiterRpm,0,1),0.20,0.46):0;
   /* two-stroke pulses stay discrete far up the rev range (ring-ding) */
   if(S.fuelCut)depth*=0.4;
@@ -4576,7 +4640,7 @@ function updateAudio(){
   AU.exhNoise.f.frequency.setTargetAtTime(
     (P.twoStroke?620:380)+S.rpm*(P.twoStroke?0.24:0.16)+S.throttle*900,t,0.05);
   AU.exhNoise.g.gain.setTargetAtTime(
-    running?(0.10+0.5*load)*S.exhLevel*0.8*L.exh*misDip:0,t,0.05);
+    running?(0.16+0.44*load)*S.exhLevel*0.8*L.exh*misDip:0,t,0.05);
   AU.intNoise.g.gain.setTargetAtTime(
     running?0.16*S.throttle*clamp(S.rpm/(P.limiterRpm*0.7),0,1)*S.intLevel*1.8*L.int:0,t,0.05);
   /* supercharger whine pitched by impeller speed, level by boost */
@@ -4621,10 +4685,24 @@ function updateAudio(){
 function setStartUI(){
   var b=$("startBtn");
   if(S.mode==="running"||S.mode==="cranking"){
-    b.textContent="■ Stop engine";b.classList.add("running");
+    b.textContent="■ Stop engine";b.classList.add("running");b.classList.remove("ready");
   }else{
-    b.textContent="▶ Start engine";b.classList.remove("running");
+    b.textContent="▶ Start engine";b.classList.remove("running");b.classList.add("ready");
   }
+}
+/* State-driven one-line hint: a first-time visitor always sees the
+   single next action; once running it becomes the control reminder. */
+var lastNextStep="";
+function updateNextStep(){
+  var el=$("nextStep");if(!el)return;
+  var html;
+  if(S.mode==="off")html="Press <b>▶ Start engine</b> below — then hold the throttle pedal";
+  else if(S.mode==="cranking")html="Cranking…";
+  else if(S.mode==="stopping")html="Engine stopping… press <b>▶ Start engine</b> to restart";
+  else if(S.gear===0&&S.rpm<idleTargetRpm()+650&&manualDemand()<0.05)
+    html="Idling — hold the <b>THROTTLE pedal</b> or <b>W</b> to rev · <b>↑</b><b>↓</b> shift";
+  else html="<b>THROTTLE pedal</b> / <b>W</b> rev · <b>↑</b><b>↓</b> shift · drag to orbit · click a part";
+  if(html!==lastNextStep){lastNextStep=html;el.innerHTML=html;}
 }
 function toggleStart(){
   if(typeof CH!=="undefined"&&CH.active==="launch")return; /* exit the challenge to stop */
@@ -4632,6 +4710,7 @@ function toggleStart(){
      ["staging","green","clutch","locked","burnout"].indexOf(CH.drag.phase)!==-1)
     return; /* timed drag run: exit the challenge to stop */
   initAudio();
+  if(AC&&AC.state==="suspended")AC.resume(); /* unlock on the Start gesture */
   if(S.mode==="off"||S.mode==="stopping"){
     S.mode="cranking";S.crankTimer=0;S.catchFactor=0;S.idleI=0.06;
     resetCycleWindow();
@@ -4675,7 +4754,7 @@ function syncPedalUI(){
   if(pct===lastPedalPct)return; /* called every frame: skip DOM writes */
   lastPedalPct=pct;
   $("pedalFill").style.height=pct+"%";
-  $("pedalPct").textContent=pct+"%";
+  $("pedalPct").textContent="pedal · hold · "+pct+"%";
   pedalEl.setAttribute("aria-valuenow",pct);
 }
 /* ---- gear requests: one path for buttons / keys / gamepad.
@@ -7580,6 +7659,7 @@ function updateTelemetry(){
       !(S.misfireOn&&i===S.misfireCyl-1));
   });
   setStartUI();
+  updateNextStep();
 }
 
 /* =====================================================================
@@ -7802,8 +7882,9 @@ function selfTests(){
     var v=1,t=0;
     while(v>0.01&&t<2){v=springStep(v,0,1/240,0.055);t+=1/240;}
     var springOk=t>0.15&&t<0.45;
-    lines.push((curveOk&&springOk?"✓":"✗ FAILED")+" pedal: travel^1.15 curve "+
-      "(50% travel = "+Math.round(pedalCurve(0.5)*100)+"% demand) · spring "+
+    lines.push((curveOk&&springOk?"✓":"✗ FAILED")+" pedal: 0.10+0.90·travel^1.6 curve "+
+      "(20% travel = "+Math.round(pedalCurve(0.2)*100)+"% demand, 50% = "+
+      Math.round(pedalCurve(0.5)*100)+"%) · spring "+
       "return to <1% in "+Math.round(t*1000)+" ms");
     applyEngineParams("v12");
     var blip=blipTargetRpm(4000,GEARS[3].ratio,GEARS[2].ratio);
@@ -7830,6 +7911,70 @@ function selfTests(){
     lines.push((smokeOk?"✓":"✗ FAILED")+" exhaust particles: smoke density "+
       "warm/healthy "+cleanSmoke.toFixed(2)+" · cold "+coldSmoke.toFixed(2)+
       " · misfire "+misSmoke.toFixed(2)+" · caps by quality "+caps.join("/"));
+  })();
+  /* Realism pass: free-rev timing with ECU neutral trim + 0.28 kg·m²
+     inertia, lift-off fall, small-pedal no-stall, idle audio floor.
+     Drives the real stepSim and restores every field it touches. */
+  (function realismTests(){
+    var saved={mode:S.mode,gear:S.gear,rpm:S.rpm,theta:S.theta,
+      throttle:S.throttle,slider:S.sliderThrottle,pedal:S.pedalValue,
+      pedalHeld:S.pedalHeld,pedalTravel:S.pedalTravel,key:S.keyThrottle,
+      pad:S.gamepadThrottle,scenario:S.scenario,scenThr:S.scenarioThrottle,
+      cool:S.coolTemp,oil:S.oilTemp,exh:S.exhTemp,pInt:S.pInt,
+      fuelCut:S.fuelCut,clutch:S.clutchActive,blip:S.blipTimer,
+      shiftCut:S.shiftCutTimer,catchF:S.catchFactor,knock:S.knock,
+      knockPull:S.knockPull,idleI:S.idleI,dmg:S.damage,mis:S.misfireOn,
+      leak:S.intakeLeak,retard:S.sparkRetard,time:S.time};
+    var savedTune3=tuneToArray();
+    function setup(rpm){
+      applyEngineParams("v12");resetTuneStock();
+      S.damage=0;S.misfireOn=false;S.intakeLeak=0;S.sparkRetard=0;
+      S.mode="running";S.gear=0;S.rpm=rpm;S.theta=0;S.throttle=0;
+      S.sliderThrottle=0;S.pedalValue=0;S.pedalHeld=false;S.pedalTravel=0;
+      S.keyThrottle=0;S.gamepadThrottle=0;S.scenario=null;S.scenarioThrottle=0;
+      S.coolTemp=93;S.oilTemp=104;S.exhTemp=400;S.idleI=0.06;S.pInt=37;
+      S.fuelCut=false;S.clutchActive=false;S.blipTimer=0;S.shiftCutTimer=0;
+      S.catchFactor=1;S.knock=0;S.knockPull=0;resetCycleWindow();
+    }
+    function timed(target,maxT){
+      var t=0,dt=1/240,up=target>S.rpm;
+      while(t<maxT){stepSim(dt);t+=dt;
+        if(up?S.rpm>=target:S.rpm<=target)break;}
+      return t;
+    }
+    setup(850);S.sliderThrottle=1;
+    var tRev=timed(8450,3);
+    var trimSeen=S.freeRevRetard;
+    setup(8000);S.throttle=1;S.pInt=95;
+    var tFall=timed(2000,6);
+    setup(850);S.pedalHeld=true;S.pedalTravel=0.1;S.pedalValue=0.1;
+    for(var i=0;i<240*3;i++)stepSim(1/240);
+    var smallPedalRpm=S.rpm;
+    var idleGain=audioMasterGain(0.10,0.14)*0.7;
+    var wotGain=audioMasterGain(1,1)*0.7;
+    var ok=ENGINES.v12.inertia===0.28&&tRev>0.8&&tRev<1.6&&trimSeen>20
+      &&tFall>1.2&&tFall<3.2&&smallPedalRpm>600
+      &&idleGain>0.16&&wotGain<=0.43&&pedalCurve(0.2)>0.12&&pedalCurve(0.2)<0.20;
+    lines.push((ok?"✓":"✗ FAILED")+" realism: V12 free-rev idle→8,450 "+
+      tRev.toFixed(2)+" s (ECU neutral trim −"+Math.round(trimSeen)+
+      "° spark, inertia 0.28 kg·m²) · lift-off 8,000→2,000 "+
+      tFall.toFixed(2)+" s · 10% pedal holds "+Math.round(smallPedalRpm)+
+      " rpm (no stall) · idle master gain "+idleGain.toFixed(3)+
+      " vs WOT "+wotGain.toFixed(3));
+    S.mode=saved.mode;S.gear=saved.gear;S.rpm=saved.rpm;S.theta=saved.theta;
+    S.throttle=saved.throttle;S.sliderThrottle=saved.slider;
+    S.pedalValue=saved.pedal;S.pedalHeld=saved.pedalHeld;
+    S.pedalTravel=saved.pedalTravel;S.keyThrottle=saved.key;
+    S.gamepadThrottle=saved.pad;S.scenario=saved.scenario;
+    S.scenarioThrottle=saved.scenThr;S.coolTemp=saved.cool;
+    S.oilTemp=saved.oil;S.exhTemp=saved.exh;S.pInt=saved.pInt;
+    S.fuelCut=saved.fuelCut;S.clutchActive=saved.clutch;
+    S.blipTimer=saved.blip;S.shiftCutTimer=saved.shiftCut;
+    S.catchFactor=saved.catchF;S.knock=saved.knock;
+    S.knockPull=saved.knockPull;S.idleI=saved.idleI;S.damage=saved.dmg;
+    S.misfireOn=saved.mis;S.intakeLeak=saved.leak;
+    S.sparkRetard=saved.retard;S.time=saved.time;S.freeRevRetard=0;
+    tuneFromArray(savedTune3);resetCycleWindow();
   })();
   /* Stage 4 invariants: two-stroke seizure/smoke paths, achievement
      logic (pure check, fabricated contexts), build-card round trip,
